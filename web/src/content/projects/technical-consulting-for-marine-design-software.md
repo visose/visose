@@ -2,18 +2,19 @@
 title: Marine engineering software suite
 format: Software architecture · Shared libraries · Release engineering
 caseStudy:
-  description: Shared architecture, drawing libraries, release engineering and licensing for an engineering suite built by multiple teams.
+  title: Rhino and Grasshopper plugin suite for marine engineering
+  description: How we helped several teams deliver one Rhino and Grasshopper suite with shared drawing libraries, a Yak installer and Cloud Zoo licensing.
+  service: services
   inquiryLabel: Discuss technical consulting
-  area: Technical consulting
 ---
 
-Several development teams maintain their own Rhino and Grasshopper tools and release them as one marine engineering suite. We developed the shared drawing libraries, release pipeline and licensing portal for the suite, which generates models, drawings and quantities for coastal structures and quay walls.
-
-We continue to advise the development teams on performance and compatibility and maintain the cloud infrastructure behind the suite.
+Several development teams needed to deliver their tools for coastal structures and quay walls as one Rhino and Grasshopper suite. We helped define the shared architecture and built the drawing libraries, release pipeline and licensing portal.
 
 ## Architecture and integration {#architecture-and-development-practices}
 
-We worked with the development teams to define package boundaries, shared data structures and interfaces for geometry, materials and drawing data. Repository templates and C#/.NET conventions helped the teams maintain their packages independently while building on the same infrastructure.
+The suite produces models, drawings and quantities. We worked with the teams to define package boundaries, shared data structures and interfaces for geometry, materials and drawing data. Common repository templates and C#/.NET conventions let each team maintain its own [Rhino and Grasshopper plugins](/services/cad-plugin-development).
+
+We continue to advise the teams on performance and compatibility and maintain the cloud infrastructure behind the suite.
 
 ## Shared drawing tools {#shared-functionality}
 

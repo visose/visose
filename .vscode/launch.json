@@ -5,8 +5,7 @@
       "name": "Website",
       "configurations": ["Website dev server", "Local form simulator"],
       "preLaunchTask": "Build local form simulator",
-      "stopAll": true,
-      "presentation": { "order": 1 }
+      "stopAll": true
     }
   ],
   "configurations": [
@@ -14,10 +13,8 @@
       "name": "Website dev server",
       "type": "node",
       "request": "launch",
-      "program": "${workspaceFolder}/web/node_modules/astro/bin/astro.mjs",
-      "args": ["dev"],
-      "cwd": "${workspaceFolder}/web",
-      "console": "internalConsole",
+      "program": "${workspaceFolder}/node_modules/astro/bin/astro.mjs",
+      "args": ["dev", "--root", "web"],
       "outputCapture": "std",
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
@@ -33,8 +30,6 @@
       "request": "launch",
       "program": "${workspaceFolder}/artifacts/bin/Visose.Api/debug/Visose.Api.dll",
       "args": ["--review"],
-      "cwd": "${workspaceFolder}",
-      "console": "internalConsole",
       "presentation": { "hidden": true }
     }
   ]

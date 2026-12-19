@@ -3,7 +3,7 @@ title: Port terminal design
 format: Web CAD application
 ---
 
-This web CAD application models the relationships between berths, quay walls, yards and equipment as designers revise a port terminal layout. Designers can compare alternatives using quantities drawn directly from each model.
+Port planners can compare terminal layouts side by side in the browser. Our CAD application maintains the relationships between berths, quay walls, yards and equipment as the design changes and generates a quantity takeoff for each alternative.
 
 ## Layout and engineering objects {#layout-and-engineering-objects}
 
@@ -11,4 +11,4 @@ A reusable TypeScript CAD core handles geometry and editing. Port-specific rules
 
 ## Model-based quantity reporting {#project-data-and-reports}
 
-Designers can open two terminal layouts side by side and inspect differences in their quantity reports. The reports count berths, container blocks and handling equipment directly from the objects in each layout.
+The reports draw directly on the objects in each model. Planners can compare the number of berths, container blocks and pieces of handling equipment required for each layout.

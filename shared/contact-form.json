@@ -33,15 +33,15 @@
       "type": "select",
       "required": false,
       "placeholder": "Select type of work",
-      "options": [
-        "Application development",
-        "CAD plugin or integration",
-        "Robotics software development",
-        "Technical consulting",
-        "Maintenance or support",
-        "Robots support or development",
-        "Not sure"
-      ],
+      "options": {
+        "Application development": "Who will use the application, and what will they need to design or analyze?",
+        "CAD plugin or integration": "Which applications do you use, and what would you like to automate or connect?",
+        "Robotics software development": "What process do you want to automate? If you know the robot and controller, include those too.",
+        "Technical consulting": "What technical decision are you considering? What have you tried so far?",
+        "Maintenance or support": "What software do you need help maintaining, and what needs attention first?",
+        "Robots support or development": "How are you using Robots, and what would you like to add or resolve?",
+        "Not sure": null
+      },
       "error": "Select a listed option."
     },
     {
@@ -50,7 +50,8 @@
       "type": "textarea",
       "required": true,
       "maxLength": 5000,
-      "hint": "A short outline of what you want to build or change is enough. Please omit credentials and confidential material.",
+      "placeholder": "What would you like to build or change?",
+      "hint": "Please leave out credentials and confidential information.",
       "error": "Enter a message."
     },
     {

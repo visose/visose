@@ -1,27 +1,33 @@
 ---
-import { Menu, X } from "@lucide/astro";
-import { createHash } from "node:crypto";
+import { ArrowUpRight, Menu, X } from "@lucide/astro";
 
-export const initializeMenu =
-  'document.getElementById("primary-navigation").hidden = matchMedia("(width < 37.5rem)").matches;';
-
-export const initializeMenuHash =
-  `sha256-${createHash("sha256").update(initializeMenu).digest("base64")}` as const;
-
+interface Props {
+  home?: boolean;
+}
+const { home } = Astro.props;
 const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 const links = [
-  ["/projects", "Projects"],
   ["/services", "Services"],
+  ["/projects", "Projects"],
+  ["/services#project-requirements", "How we work"],
   ["/about", "About"],
   ["/contact", "Contact"],
 ];
 ---
 
-<header class="site-header relative z-5 shrink-0">
-  <div class="wrap grid grid-cols-[1fr_auto] grid-rows-[var(--site-header-height)_auto] items-center sm:flex sm:min-h-(--site-header-height) sm:justify-between sm:gap-8">
-    <a class="inline-flex shrink-0 py-2.5" href="/" aria-label="visose home">
+<header
+  class:list={[
+    "site-header relative z-5 shrink-0",
+    home && "on-dark bg-transparent",
+  ]}
+>
+  <div class="wrap grid grid-cols-[1fr_auto] grid-rows-[var(--site-header-height)_auto] items-center sm:flex sm:min-h-(--site-header-height) sm:justify-between sm:gap-3">
+    <a class="-ml-1.5 flex shrink-0 py-2.5" href="/" aria-label="visose home">
       <img
-        class="block h-auto w-27 sm:w-30"
+        class:list={[
+          "w-28 md:w-32",
+          home ? "brightness-0 invert" : "brightness-25",
+        ]}
         src="/brand/visose.svg"
         alt="visose"
         width="128"
@@ -29,7 +35,7 @@ const links = [
       />
     </a>
     <button
-      class="menu-toggle group inline-flex size-11 items-center justify-end border-0 bg-transparent py-2.5 pr-0 pl-3 sm:hidden"
+      class="menu-toggle group flex size-11 items-center justify-end border-0 bg-transparent py-2.5 pr-0 pl-3 sm:hidden"
       type="button"
       aria-expanded="false"
       aria-controls="primary-navigation"
@@ -50,14 +56,14 @@ const links = [
       />
     </button>
     <nav
-      class="col-span-full min-h-0 w-full sm:w-auto sm:overflow-visible sm:transition-none"
+      class="col-span-full min-h-0"
       id="primary-navigation"
       aria-label="Main navigation"
     >
-      <div class="grid grid-cols-1 items-center border-t border-line pt-1 pb-3 sm:flex sm:gap-6 sm:border-t-0 sm:py-0 xl:gap-9">
+      <div class="border-t border-line pt-1 pb-3 sm:flex sm:gap-4 sm:border-t-0 sm:py-0 md:gap-7 lg:gap-10">
         {links.map(([href, label]) => (
           <a
-            class="nav-link flex min-h-12 items-center py-3 text-lg no-underline sm:min-h-0 sm:text-caption"
+            class="nav-link flex min-h-11 items-center gap-1.5 py-2 text-lg font-[450] no-underline last:justify-between lg:last:ml-[2.2vw] sm:text-sm md:text-base lg:text-body"
             href={href}
             aria-current={
               current === href
@@ -68,14 +74,15 @@ const links = [
             }
           >
             <span class="relative">{label}</span>
+            {href === "/contact" && (
+              <ArrowUpRight size={17} stroke-width={1.65} aria-hidden="true" />
+            )}
           </a>
         ))}
       </div>
     </nav>
   </div>
 </header>
-<!-- Initialize before the first paint so mobile navigation never flashes open. -->
-<script is:inline set:html={initializeMenu} />
 <script>
   const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle")!;
   const navigation = document.querySelector<HTMLElement>(
@@ -89,52 +96,76 @@ const links = [
     navigation.hidden = mobile.matches && !expanded;
     navigation.inert = navigation.hidden;
   }
-  function close() {
+  function resetMenu() {
+    navigation.classList.remove("disclosure-panel");
     setOpen(false);
   }
   toggle.hidden = false;
-  close();
+  setOpen(false);
+  mobile.addEventListener("change", resetMenu);
   toggle.addEventListener("click", () => {
-    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    setOpen(Boolean(navigation.hidden));
   });
   document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      toggle.getAttribute("aria-expanded") === "true"
-    ) {
-      close();
+    if (event.key === "Escape" && mobile.matches && !navigation.hidden) {
+      setOpen(false);
       toggle.focus();
     }
   });
   document.addEventListener("click", (event) => {
+    const { target } = event;
     if (
-      event.target instanceof Node &&
-      !navigation.contains(event.target) &&
-      !toggle.contains(event.target)
+      !mobile.matches ||
+      navigation.hidden ||
+      !(target instanceof Element) ||
+      toggle.contains(target)
     )
-      close();
-  });
-  mobile.addEventListener("change", () => {
-    navigation.classList.remove("disclosure-panel");
-    close();
+      return;
+    if (!navigation.contains(target)) {
+      setOpen(false);
+      return;
+    }
+    // Close before the browser calculates the scroll position of an in-page link.
+    if (
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const link = target.closest("a");
+    if (link?.pathname === location.pathname && link.hash) resetMenu();
   });
 </script>
 <style>
   @layer components {
+    /* Until the toggle is ready, keep the links visible only without scripting. */
+    @media (scripting: enabled) and (width < 37.5rem) {
+      .menu-toggle[hidden] + nav {
+        display: none;
+      }
+    }
+    .site-header > .wrap {
+      box-shadow: inset 0 -1px 0 var(--color-line);
+    }
+    .site-header.on-dark .nav-link:is(:hover, :focus-visible) {
+      color: var(--color-sand);
+    }
+    .nav-link[aria-current] {
+      color: var(--color-accent);
+    }
     .nav-link span::after {
       content: "";
       position: absolute;
       inset: auto 0 -5px;
       height: 1px;
       background: currentColor;
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 200ms var(--ease-out);
+      opacity: 0;
+      transition: opacity 160ms ease;
     }
-    .nav-link:hover span::after,
-    .nav-link:focus-visible span::after,
-    .nav-link[aria-current] span::after {
-      transform: scaleX(1);
+    .nav-link:is(:hover, :focus-visible, [aria-current]) span::after {
+      opacity: 1;
     }
   }
 </style>

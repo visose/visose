@@ -27,39 +27,48 @@ configuration starts both servers and opens the integrated browser.
 | `pnpm test:analytics` | Isolated analytics checks after `pnpm build:release`        |
 | `pnpm build:release`  | Build deployment files without publishing                   |
 
-Generated files stay in `artifacts`. Release output is in
+Builds, caches and test output go in `artifacts`. Astro keeps generated types
+and dev server state in `web/.astro`. Release output is in
 `artifacts/release/Visose.Web` and `artifacts/release/Visose.Api`.
-
-Analytics is disabled outside the production release at `https://visose.com`.
-The analytics checks intercept every request; they do not contact Google or send inquiries.
+The Privacy switch works in previews. Only the release at `https://visose.com`
+loads GA4. The analytics tests intercept all requests, including inquiries.
 
 ## Editing
 
 - `web/src/content/pages/*.md` owns page copy and metadata. Text before
-  the first heading is the introduction. Sections use `## Heading {#stable-id}`;
+  the first heading is the introduction. Sections use `## Heading {#stable-id}` and
   subsections use `### Heading {#stable-id}`.
+- Home and service pages list project IDs and short descriptions under
+  `selectedWork`. The first home entry is the featured case study.
+  `pages/projects.md` owns the shared labels, project order and service order.
+  Each group names its service page. Keep existing anchors stable.
 - `content/projects/*.md` owns project descriptions. Filenames are stable IDs.
-  Introductions stay visible. Dedicated case studies link to their own pages.
-  Other projects expand when the supporting sections are longer than the
-  introduction or include a diagram. Shorter sections appear inline.
-  `pages/projects.md` controls grouping and order.
-- Diagram copy stays in project Markdown; each custom layout lives in
-  `components/project-diagrams/<project-id>.astro`. Shared diagram components
-  contain only reusable presentation. Robots references are in `pages/robots.md`.
-- `shared/contact-form.json` owns shared form fields, limits and messages.
-  Rebuild the API after editing it; both the browser and API use this contract.
+  Keep short descriptions in the introduction. Additional sections and diagrams
+  appear under Details or on the case study page.
+- Case studies inherit the project heading and the group's service and inquiry type.
+  In `caseStudy`, use `title` to override the browser title, `slug` for the URL,
+  `service` for a different service page (filename without `.md`) and
+  `inquiryLabel` for the contact button.
+- Name each approved WebP in `web/src/illustrations` after its subject, usually
+  the Markdown filename. Use `<subject>-blue.webp` for the blue tint.
+  Record its SHA-256 in `scripts/illustrations.json`. Astro generates the sizes.
+- Keep diagram copy in the project's Markdown and its layout in
+  `components/project-diagrams/<project-id>.astro`. Node keys must match the layout.
+- Robots references are in `pages/robots.md`.
+- `shared/contact-form.json` defines fields, limits and messages for the browser
+  and API. Each work type maps to a prompt or `null` for the default. Rebuild
+  the API after editing the file.
 - Astro components own layout. Use Tailwind utilities for ordinary styling and
   CSS for generated Markdown, artwork and diagrams.
 
-The build checks content, assets, metadata and internal links. Keep credentials,
-client records and research material outside the published source.
+The build checks content, assets, metadata and internal links. The repository
+is public. Review new files and staged changes for private material before pushing.
 
 ## Deployment
 
 The [Deploy workflow](workflows/deploy.yaml) runs on pushes to `master`.
 It tests, builds and deploys the site and built-in contact Function together.
 
-Before enabling analytics, check the GA4 property: disable enhanced measurement,
-user-provided data collection, Google Signals and advertising personalization.
-Check retention against the privacy notice, and mark `generate_lead` as a key event.
-The site sends this event only after the contact API accepts an inquiry.
+Keep optional data sharing, enhanced measurement, user-provided data collection,
+Google Signals and advertising personalization off in GA4. Check retention against
+the privacy notice. Only accepted inquiries trigger `generate_lead`.

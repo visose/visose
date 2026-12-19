@@ -2,11 +2,15 @@
 using System.Net;
 using System.Net.Mail;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Visose.Api.Contact;
 
-public record ContactResponse(bool Ok, bool Simulated, string Message, Dictionary<string, string> FieldErrors);
-public record ContactResult(HttpStatusCode Status, ContactResponse Body);
+public record ContactResult([property: JsonIgnore] HttpStatusCode Status, bool Simulated = false)
+{
+    public bool Ok => Status == HttpStatusCode.Accepted;
+    public Dictionary<string, string> FieldErrors { get; init; } = [];
+}
 
 // Both hosts share validation. The loopback host supplies no delivery callback.
 public static class ContactSubmission
@@ -17,24 +21,20 @@ public static class ContactSubmission
         Stream body, string? contentType, long? contentLength, CancellationToken cancellationToken,
         Func<IReadOnlyDictionary<string, string>, CancellationToken, Task>? deliver = null)
     {
-        ContactResult Result(HttpStatusCode status, string message, Dictionary<string, string>? errors = null)
-        {
-            return new(status, new(status == HttpStatusCode.Accepted, deliver is null, message, errors ?? []));
-        }
-
+        var simulated = deliver is null;
         var contract = ContactContract.Current;
 
         if (contentLength > contract.MaxBodyBytes)
-            return Result(HttpStatusCode.RequestEntityTooLarge, "The request is too large.");
+            return new(HttpStatusCode.RequestEntityTooLarge, simulated);
 
         if (!string.Equals(contentType?.Split(';', 2)[0].Trim(), "application/json", StringComparison.OrdinalIgnoreCase))
-            return Result(HttpStatusCode.UnsupportedMediaType, "Use JSON content.");
+            return new(HttpStatusCode.UnsupportedMediaType, simulated);
 
         var bytes = new byte[contract.MaxBodyBytes + 1];
         var length = await body.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
 
         if (length > contract.MaxBodyBytes)
-            return Result(HttpStatusCode.RequestEntityTooLarge, "The request is too large.");
+            return new(HttpStatusCode.RequestEntityTooLarge, simulated);
 
         Dictionary<string, string>? fields;
         try
@@ -43,44 +43,46 @@ public static class ContactSubmission
         }
         catch (JsonException)
         {
-            return Result(HttpStatusCode.BadRequest, "The request body must contain JSON text fields.");
+            return new(HttpStatusCode.BadRequest, simulated);
         }
 
-        if (fields is null || fields.Any(field => field.Value is null || !contract.Fields.ContainsKey(field.Key)))
-            return Result(HttpStatusCode.BadRequest, "The request contains invalid fields.");
+        if (fields is null || fields.Values.Any(value => value is null) ||
+            fields.Keys.Except(contract.Form.Select(field => field.Name)).Any())
+        {
+            return new(HttpStatusCode.BadRequest, simulated);
+        }
+
+        foreach (var (name, value) in fields)
+            fields[name] = value.Trim();
 
         Dictionary<string, string> errors = [];
-        foreach (var field in contract.Fields.Values)
+        foreach (var field in contract.Form)
         {
-            var value = fields.GetValueOrDefault(field.Name, "").Trim();
-            if (field.Required && value.Length == 0)
+            var value = fields.GetValueOrDefault(field.Name, "");
+
+            if (field.MaxLength is { } limit && value.Length > limit)
             {
-                errors[field.Name] = field.Error!;
+                errors[field.Name] = contract.TooLong.Replace("{maxLength}", limit.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
             }
-            else if (field.MaxLength is { } maxLength && value.Length > maxLength)
-            {
-                errors[field.Name] = contract.TooLong.Replace("{maxLength}", maxLength.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
-            }
-            else if (field.Type == "email" && value.Length > 0 &&
-                (!MailAddress.TryCreate(value, out var email) || email.Address != value || value.Any(char.IsWhiteSpace)))
-            {
-                errors[field.Name] = field.Error!;
-            }
-            else if (field.Options is { } options && value.Length > 0 && !options.Contains(value, StringComparer.Ordinal))
+            else if (value.Length == 0 ? field.Required : !IsValid(field, value))
             {
                 errors[field.Name] = field.Error!;
             }
         }
 
         if (errors.Count > 0)
-            return Result(HttpStatusCode.BadRequest, contract.InvalidFields, errors);
+            return new(HttpStatusCode.BadRequest, simulated) { FieldErrors = errors };
 
         if (deliver is not null)
-        {
-            await deliver(fields.ToDictionary(field => field.Key, field => field.Value.Trim()), cancellationToken);
-            return Result(HttpStatusCode.Accepted, "Your inquiry has been sent.");
-        }
+            await deliver(fields, cancellationToken);
 
-        return Result(HttpStatusCode.Accepted, "This was a simulation. Nothing has been sent or saved.");
+        return new(HttpStatusCode.Accepted, simulated);
     }
+
+    static bool IsValid(ContactField field, string value) => field.Type switch
+    {
+        "email" => MailAddress.TryCreate(value, out var email) && email.Address == value && !value.Any(char.IsWhiteSpace),
+        "select" => field.Options!.ContainsKey(value),
+        _ => true,
+    };
 }

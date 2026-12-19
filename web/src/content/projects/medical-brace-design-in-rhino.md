@@ -3,7 +3,7 @@ title: Medical brace design
 format: Rhino plugin
 ---
 
-We developed a Rhino plugin for preparing body scans, fitting brace templates from measurements and exporting the finished geometry for manufacturing. Specialists can adjust the brace and return to the same scan, measurements and design for further work. We delivered the plugin through a development partner.
+Working through a development partner, we built a Rhino plugin that fits medical brace templates to 3D body scans using patient measurements. Specialists can refine the fit, save the scan and measurements with the design, and export the finished geometry for manufacturing.
 
 ## Scan preparation and fitting {#scan-preparation-and-fitting}
 

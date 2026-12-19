@@ -1,37 +1,39 @@
 ---
-import ProjectDiagram from "../ProjectDiagram.astro";
-import ArchitectureNode from "../ArchitectureNode.astro";
+import ArchitectureNode, { diagramNodes } from "../ArchitectureNode.astro";
+import type { ProjectDiagram } from "../../lib/metadata";
 import {
-  diagramNodes,
-  type ProjectDiagram as Diagram,
-} from "../../lib/diagrams";
+  MousePointer2,
+  Box,
+  BuildingComplex,
+  Layers,
+  Boxes,
+  Monitor,
+  Map,
+} from "@lucide/astro";
 interface Props {
-  diagram: Diagram;
+  diagram: ProjectDiagram;
 }
-const { diagram } = Astro.props;
-const nodes = diagramNodes(diagram, [
-  "tools",
-  "modeling",
-  "procedural",
-  "document",
-  "kernel",
-  "display",
-  "site",
-]);
+const nodes = diagramNodes(Astro.props.diagram, {
+  tools: MousePointer2,
+  modeling: Box,
+  procedural: BuildingComplex,
+  document: Layers,
+  kernel: Boxes,
+  display: Monitor,
+  site: Map,
+});
 ---
 
-<ProjectDiagram title={diagram.title} caption={diagram.caption}>
-  <div class="diagram-stack">
-    <div class="node-row above-core">
-      {["tools", "modeling", "procedural"].map((name) => (
-        <ArchitectureNode node={nodes[name]!} />
-      ))}
-    </div>
-    <ArchitectureNode node={nodes.document!} emphasis />
-    <div class="node-row below-core">
-      {["kernel", "display", "site"].map((name) => (
-        <ArchitectureNode node={nodes[name]!} />
-      ))}
-    </div>
+<div class="diagram-stack">
+  <div class="node-row">
+    {[nodes.tools, nodes.modeling, nodes.procedural].map((node) => (
+      <ArchitectureNode {node} class="join-down" />
+    ))}
   </div>
-</ProjectDiagram>
+  <ArchitectureNode node={nodes.document} emphasis />
+  <div class="node-row">
+    {[nodes.kernel, nodes.display, nodes.site].map((node) => (
+      <ArchitectureNode {node} class="join-up" />
+    ))}
+  </div>
+</div>

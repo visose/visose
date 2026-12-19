@@ -1,18 +1,26 @@
 ---
-title: Projects - visose
-description: CAD and 3D applications, design plugins, automated BIM generation, computer vision and robotic fabrication.
+title: CAD, design automation and robotics projects - visose
+description: Explore software developed by visose, from standalone CAD systems and BIM automation to industrial robot programming. Read the engineering decisions behind each case study.
 heading: Projects
+workLabels:
+  heading: Selected work
+  all: All projects
+  related: Browse related projects
 groups:
   - id: cad-and-3d-applications
-    heading: Applications
+    service: cad-and-3d-application-development
+    heading: CAD and 3D applications
+    shortHeading: Apps
     projects:
+      - browser-cad-with-survey-data
       - architectural-cad-editor
       - port-terminal-planning-software
-      - browser-cad-with-survey-data
       - collaborative-bim-review-application
       - computer-vision-for-stadium-seat-inventory
   - id: plugins-and-data-processing
+    service: cad-plugin-development
     heading: CAD plugins and automation
+    shortHeading: Plugins
     projects:
       - bim-generation-for-housing-design
       - technical-consulting-for-marine-design-software
@@ -21,7 +29,9 @@ groups:
       - residential-feasibility-and-layout-tools
       - rhino-integration-for-ai-rendering
   - id: robotics-and-fabrication
+    service: robotics-software-development
     heading: Robotics and fabrication
+    shortHeading: Robotics
     projects:
       - robots
       - software-for-robotic-furniture-production
@@ -30,4 +40,4 @@ groups:
       - web-controlled-robot-installation
 ---
 
-Software we built for design, engineering and fabrication. The work ranges from standalone CAD systems and automated BIM generation to computer vision and industrial robot programming.
+Our work ranges from complete CAD products to specialist components for existing software. The case studies explain the engineering decisions behind each system.

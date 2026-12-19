@@ -1,5 +1,6 @@
-packages:
-  - "web"
+# Remove when SVGO and css-select accept the patched parser.
+overrides:
+  "css-what@^7.0.0": "8.1.0"
 
 allowBuilds:
   esbuild: true

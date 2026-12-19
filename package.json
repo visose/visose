@@ -4,27 +4,44 @@
   "type": "module",
   "packageManager": "pnpm@11.6.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --dir web dev",
-    "preview": "pnpm --dir web exec astro preview",
+    "dev": "astro dev --root web",
+    "preview": "astro preview --root web",
     "api": "dotnet build api && dotnet artifacts/bin/Visose.Api/debug/Visose.Api.dll --review",
-    "check": "tsc --project tsconfig.json && pnpm --dir web check",
-    "test": "node --test tests/web/*.test.ts && dotnet test Visose.Api.slnx --configuration Release --results-directory artifacts/tests/Visose.Api",
+    "check": "tsc && astro check --root web && node scripts/validate-publication.ts --source",
+    "test": "node --test tests/web/*.test.ts && dotnet test -c Release --results-directory artifacts/tests",
     "test:browser": "node --test tests/web/smoke.ts",
     "test:analytics": "node --test tests/web/analytics.ts",
-    "build": "pnpm check && node scripts/validate-publication.ts --source && pnpm --dir web build && node scripts/validate-publication.ts --dist",
-    "build:release": "pnpm check && node scripts/validate-publication.ts --source && pnpm --dir web exec astro build --config astro.release.config.ts && node scripts/validate-publication.ts --dist --release && dotnet publish api --configuration Release --output artifacts/release/Visose.Api",
-    "verify": "pnpm test && dotnet format whitespace Visose.Api.slnx --verify-no-changes --no-restore && pnpm build"
+    "build": "pnpm check && astro build --root web && node scripts/validate-publication.ts --dist",
+    "build:release": "pnpm check && astro build --root web --config astro.release.config.ts && node scripts/validate-publication.ts --dist --release && dotnet publish api -p:ContinuousIntegrationBuild=true -o artifacts/release/Visose.Api",
+    "verify": "pnpm test && dotnet format whitespace --verify-no-changes --no-restore && pnpm build"
+  },
+  "prettier": {
+    "plugins": [
+      "prettier-plugin-astro",
+      "prettier-plugin-tailwindcss"
+    ],
+    "tailwindStylesheet": "./web/src/styles/global.css"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@lucide/astro": "1.94.0",
+    "astro": "7.5.2",
+    "satteri": "0.11.7",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.11.1",
-    "@types/node": "24.13.2",
-    "playwright": "1.58.2",
-    "prettier": "3.8.4",
-    "prettier-plugin-astro": "1.1.1",
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "0.8.1",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
   }
 }

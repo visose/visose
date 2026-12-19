@@ -1,61 +1,67 @@
 ---
-import ProjectDiagram from "../ProjectDiagram.astro";
-import ArchitectureNode from "../ArchitectureNode.astro";
+import ArchitectureNode, { diagramNodes } from "../ArchitectureNode.astro";
+import type { ProjectDiagram } from "../../lib/metadata";
 import {
-  diagramNodes,
-  type ProjectDiagram as Diagram,
-} from "../../lib/diagrams";
+  PanelsTopLeft,
+  Library,
+  CloudCog,
+  DraftingCompass,
+  Workflow,
+  Spline,
+  BuildingComplex,
+  Component,
+} from "@lucide/astro";
 interface Props {
-  diagram: Diagram;
+  diagram: ProjectDiagram;
 }
-const { diagram } = Astro.props;
-const nodes = diagramNodes(diagram, [
-  "input",
-  "catalog",
-  "automation",
-  "revit",
-  "grasshopper",
-  "rhino",
-  "generation",
-  "core",
-]);
-const revitTools = ["automation", "revit", "grasshopper"];
+const nodes = diagramNodes(Astro.props.diagram, {
+  input: PanelsTopLeft,
+  catalog: Library,
+  automation: CloudCog,
+  revit: DraftingCompass,
+  grasshopper: Workflow,
+  rhino: Spline,
+  generation: BuildingComplex,
+  core: Component,
+});
+const revitTools = [nodes.automation, nodes.revit, nodes.grasshopper];
 ---
 
-<ProjectDiagram title={diagram.title} caption={diagram.caption}>
-  <div class="shared-architecture">
-    <ArchitectureNode node={nodes.input!} class="input" external />
-    <ArchitectureNode node={nodes.catalog!} class="catalog" />
-    <div class="host-group">
-      {revitTools.map((name) => (
-        <ArchitectureNode node={nodes[name]!} />
+<div class="grid grid-cols-4 gap-x-(--node-gap) gap-y-(--connection-gap) @max-[760px]:hidden">
+  <ArchitectureNode node={nodes.input} class="join-down" external />
+  <ArchitectureNode node={nodes.catalog} class="join-pair col-span-2" />
+  <div class="col-span-3 grid grid-cols-3 gap-(--node-gap)">
+    {revitTools.map((node) => (
+      <ArchitectureNode {node} class="join-down" />
+    ))}
+  </div>
+  <div class="rhino-branch">
+    <ArchitectureNode node={nodes.rhino} />
+  </div>
+  <ArchitectureNode
+    node={nodes.generation}
+    class="join-down inline-list col-span-3"
+  />
+  <ArchitectureNode node={nodes.core} class="col-span-full" emphasis />
+</div>
+<div class="compact-bim @min-[760px]:hidden">
+  <div class="grid gap-2">
+    <ArchitectureNode node={nodes.input} external />
+    <ArchitectureNode node={nodes.catalog} />
+  </div>
+  <ArchitectureNode node={nodes.core} emphasis />
+  <ArchitectureNode node={nodes.generation} />
+  <details class="mt-2 border-t border-line-strong">
+    <summary class="min-h-11 py-3 text-sm font-medium">
+      Service and CAD tools
+    </summary>
+    <div class="grid gap-2">
+      {[...revitTools, nodes.rhino].map((node) => (
+        <ArchitectureNode {node} />
       ))}
     </div>
-    <div class="rhino-branch">
-      <ArchitectureNode node={nodes.rhino!} />
-    </div>
-    <ArchitectureNode node={nodes.generation!} class="generation" />
-    <ArchitectureNode node={nodes.core!} class="core" emphasis />
-  </div>
-  <div slot="compact" class="compact-bim">
-    <div class="grid gap-2">
-      <ArchitectureNode node={nodes.input!} external />
-      <ArchitectureNode node={nodes.catalog!} />
-    </div>
-    <ArchitectureNode node={nodes.core!} emphasis />
-    <ArchitectureNode node={nodes.generation!} />
-    <details class="mt-2 border-t border-line-strong">
-      <summary class="min-h-11 cursor-pointer py-3 text-sm font-medium">
-        Service and CAD tools
-      </summary>
-      <div class="grid gap-2">
-        {[...revitTools, "rhino"].map((name) => (
-          <ArchitectureNode node={nodes[name]!} />
-        ))}
-      </div>
-    </details>
-  </div>
-</ProjectDiagram>
+  </details>
+</div>
 <style>
   .compact-bim > :global(.architecture-node) {
     margin-top: var(--connection-gap);
@@ -68,42 +74,6 @@ const revitTools = ["automation", "revit", "grasshopper"];
     height: var(--connection-gap);
     border-left: 1px solid var(--connector);
   }
-  .host-group > :global(.architecture-node)::after,
-  .shared-architecture > :global(.input)::after,
-  .shared-architecture > :global(.catalog)::before,
-  .shared-architecture > :global(.catalog)::after,
-  .shared-architecture > :global(.generation)::after {
-    content: "";
-    position: absolute;
-    width: 1px;
-    height: var(--connection-gap);
-    background: var(--connector);
-    left: 50%;
-    top: 100%;
-  }
-  .shared-architecture {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--connection-gap) var(--node-gap);
-  }
-  .shared-architecture > :global(.input) {
-    grid-column: 1;
-  }
-  .shared-architecture > :global(.catalog) {
-    grid-column: 2 / 4;
-  }
-  .shared-architecture > :global(.catalog)::before {
-    left: calc((100% - var(--node-gap)) / 4);
-  }
-  .shared-architecture > :global(.catalog)::after {
-    left: calc(75% + var(--node-gap) / 4);
-  }
-  .host-group {
-    grid-column: 1 / 4;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--node-gap);
-  }
   .rhino-branch {
     grid-column: 4;
     grid-row: 2 / 4;
@@ -113,23 +83,9 @@ const revitTools = ["automation", "revit", "grasshopper"];
   .rhino-branch::after {
     content: "";
     align-self: center;
-    width: 1px;
+    width: 7px;
     flex: 1;
-    background: var(--connector);
+    background: var(--join);
     margin-bottom: calc(-1 * var(--connection-gap));
-  }
-  .shared-architecture > :global(.generation) {
-    grid-column: 1 / 4;
-  }
-  .shared-architecture > :global(.generation ul) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 24px;
-  }
-  .shared-architecture > :global(.generation li) {
-    margin: 0;
-  }
-  .shared-architecture > :global(.core) {
-    grid-column: 1 / -1;
   }
 </style>

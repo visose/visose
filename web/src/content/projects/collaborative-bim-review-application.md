@@ -3,7 +3,7 @@ title: BIM coordination software
 format: Desktop application · Web portal · Backend services
 ---
 
-We built the Navisworks conversion service, collaborative desktop viewer and web portal for managing project access. The viewer brings BIM models, drawings and project issues together for review by construction teams.
+Construction teams can review BIM models together, inspect individual elements and discuss issues alongside the drawings. We built the Navisworks conversion service, collaborative 3D viewer and web portal that manages access across companies.
 
 ## Models and project information {#models-and-project-information}
 

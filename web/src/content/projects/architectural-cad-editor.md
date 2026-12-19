@@ -3,8 +3,6 @@ title: Architectural CAD software
 format: Desktop CAD application
 caseStudy:
   description: A standalone architectural CAD system with direct solid editing, a parametric building engine and an interactive 3D workspace for building and site design.
-  inquiryLabel: Discuss an application
-  area: Application development
 diagram:
   title: Application architecture
   nodes:
@@ -52,14 +50,18 @@ diagram:
   caption: Direct modeling and procedural building tools edit a shared document, linked to the geometry kernel, display and site data.
 ---
 
-We built a standalone architectural CAD system, from its geometric editing tools and procedural building engine to its document model and interactive 3D workspace. The same document supports direct solid modeling and rule-driven building generation in the context of terrain, maps and surrounding buildings.
+We developed a standalone CAD application that combines direct solid modeling with procedural building generation. Architects can reshape the building envelope while the software regenerates floor plates and facades and recalculates areas and volumes.
 
 ## Solid modeling and interactive graphics {#editing-environment}
 
-The editing tools handle direct face moves, boolean operations, fillets and chamfers. Designers can import drawings as modeling references and snap a moving face to geometry on another object. The document model manages reusable component instances, materials, document storage and undo/redo.
+We mapped selections in Unity’s 3D viewport to faces and edges in Parasolid’s boundary representation. Architects edit the underlying solid at double precision while the graphics engine renders the scene in single precision.
 
-The C# application uses Parasolid's double-precision boundary representation for the CAD model and tessellates it for Unity's interactive viewport. The bridge manages the lifetime of native geometry, caches display meshes and limits buffer copies.
+We built the C# layer that manages native geometry, tessellates surfaces for display and caches the resulting meshes to reduce data transfer during editing.
+
+Designers can snap a face to a reference on another object, combine solids with Boolean operations and refine edges with fillets and chamfers. The document system we built handles imported drawings, reusable components, materials, file storage and undo history.
 
 ## Procedural building generation {#procedural-building-design}
 
-The building engine derives floors, facades, cores and openings from an editable mass and a set of design parameters. Floor definitions can apply across multiple levels, with the generated geometry recalculated as the design changes. Section views and area and volume calculations let designers evaluate the result in the same workspace.
+Architects can apply different floor definitions to groups of levels within the same building. The building engine combines those definitions with the envelope geometry to generate floors, facades, cores and openings.
+
+Designers can inspect sections, calculate floor areas and volumes, and assess each revision in the context of terrain, maps and neighboring structures.

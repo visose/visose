@@ -1,128 +1,164 @@
 import assert from "node:assert/strict";
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
-  readdir,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import sharp from "sharp";
+import { validateDist } from "../../scripts/validate-publication.ts";
 import {
-  validateAssetPath,
-  validateDist,
-  validateRenderedText,
-} from "../../scripts/validate-publication.ts";
-import { repoRoot, webBuildPath, webReleasePath } from "../../scripts/paths.ts";
-import { websiteRoutes } from "../../web/src/lib/website.ts";
-import { compileWebsite, loadWebsite } from "../../web/src/lib/content.ts";
+  readSources,
+  repoRoot,
+  webBuildPath,
+  webReleasePath,
+} from "../../scripts/files.ts";
+import { compileWebsite } from "../../web/src/lib/content.ts";
 
-const website = loadWebsite(repoRoot);
+const asset = "/_astro/home.example_small.webp";
 
-test("Markdown compilation rejects unsafe content and conflicting section IDs", async () => {
-  const root = join(repoRoot, "web/src/content");
-  const sources: Record<string, string> = {};
-  for (const folder of ["pages", "projects"])
-    for (const file of await readdir(join(root, folder)))
-      sources[`${folder}/${file}`] = await readFile(
-        join(root, folder, file),
-        "utf8",
-      );
+test("Markdown compilation rejects unsafe content and conflicting IDs", () => {
+  const sources = readSources();
+  const about = "./pages/about.md";
+  const robots = "./projects/robots.md";
+  function rejects(path: string, source: string, reason: RegExp) {
+    assert.throws(() => compileWebsite({ ...sources, [path]: source }), reason);
+  }
   for (const content of [
     '<script>alert("example")</script>',
+    "![Private image](/unapproved.png)",
     "[Unsafe link](javascript:alert)",
+    "[Unsafe reference][link]\n\n[link]: javascript:alert",
+    "## Extra attributes {#topic .class}\n\nText.",
     "## First {#duplicate}\n\nText.\n\n## Second {#duplicate}\n\nText.",
   ]) {
-    assert.throws(
-      () =>
-        compileWebsite({
-          ...sources,
-          "pages/about.md": `${sources["pages/about.md"]}\n\n${content}`,
-        }),
+    rejects(
+      about,
+      `${sources[about]}\n\n${content}`,
       /unsupported|unsafe|unique/,
     );
   }
-  assert.throws(
-    () =>
-      compileWebsite({
-        ...sources,
-        "projects/robots.md": sources["projects/robots.md"]!.replace(
-          "format:",
-          "caseStudy:\n  description: Example project\n  inquiryLabel: Discuss a project\n  area: Application development\nformat:",
-        ),
-      }),
-    /routes must be unique/,
+  rejects(
+    about,
+    sources[about]!.replace("title:", "unpublished: true\ntitle:"),
+    /unpublished/,
   );
+  for (const [slug, reason] of [
+    ["robots", /routes must be unique/],
+    ["../private", /caseStudy\.slug/],
+  ] as const) {
+    const study = `caseStudy:\n  slug: ${slug}\n  description: Example project\n`;
+    rejects(
+      robots,
+      sources[robots]!.replace("format:", study + "format:"),
+      reason,
+    );
+  }
 });
 
-test("publication guard rejects private content and unapproved assets", () => {
-  assert.deepEqual(
-    validateRenderedText("page", "Software for design and engineering."),
-    [],
-  );
-  assert.match(
-    validateRenderedText("page", "Private Case Notes").join("\n"),
-    /private note/,
-  );
-  assert.match(
-    validateRenderedText("page", "-----BEGIN PRIVATE KEY-----").join("\n"),
-    /secret or credential/,
-  );
-  assert.notEqual(validateAssetPath("/private-client-image.png").length, 0);
-});
+const noIndex = '<meta name="robots" content="noindex, nofollow">';
+const review = '<meta name="visose-build" content="local-review">' + noIndex;
 
-test("output guard rejects review releases, broken links and unlinked private files", async (t) => {
+function page(body = "", metadata = review) {
+  return `<!doctype html><html><head><title>Example</title>
+    <meta name="description" content="Example page">${metadata}
+    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+    </head><body><h1>Example</h1>${body}</body></html>`;
+}
+
+async function fixture(t: TestContext, release = false) {
   const parent = resolve(repoRoot, "artifacts/tests/publication");
   await mkdir(parent, { recursive: true });
   const root = await mkdtemp(join(parent, "fixture-"));
   assert(root.startsWith(parent + sep));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const dist = join(root, webBuildPath);
+  const dist = join(root, release ? webReleasePath : webBuildPath);
   await mkdir(dist, { recursive: true });
-  const html = `<!doctype html><html><head><title>Example</title><meta name="description" content="Example page">
-    <meta name="visose-build" content="local-review">
-    <meta name="robots" content="noindex, nofollow">
-    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
-    </head><body><h1>Example</h1></body></html>`;
-  for (const route of [...websiteRoutes(website), "/404"]) {
-    const folder = route === "/404" ? dist : join(dist, route);
-    await mkdir(folder, { recursive: true });
-    await writeFile(
-      join(folder, route === "/404" ? "404.html" : "index.html"),
-      html,
-    );
+  await writeFile(join(dist, "404.html"), page("", release ? noIndex : review));
+  async function check(html = page()) {
+    await writeFile(join(dist, "index.html"), html);
+    return validateDist({ root, routes: ["/"], release });
   }
-  await validateDist({ root, website });
-  const brand = join(dist, "brand");
-  await mkdir(brand);
-  const inspectedImage = await readFile(
+  return { root, dist, check };
+}
+
+test("output guard rejects private content, unsafe assets and broken links", async (t) => {
+  const { dist, check } = await fixture(t);
+  await copyFile(
+    join(repoRoot, "web/public/favicon.svg"),
+    join(dist, "favicon.svg"),
+  );
+  await check(page("<img alt src=/favicon.svg><a href=#here id=here>OK</a>"));
+  for (const [content, reason] of [
+    ["Private Case Notes", /private note/],
+    ["-----BEGIN PRIVATE KEY-----", /secret or credential/],
+    ["https://example.org/model?view=1&amp;sig=test", /credential in URL/],
+    ["https://example.org/model?access%5Ftoken=test", /credential in URL/],
+    ["https://user:pass@example.org/file", /credential in URL/],
+    ['<img alt src="/private-client-image.png">', /local listed source/],
+    ["<img src=/favicon.svg>", /missing its alt/],
+    ['<a href="/#missing">Missing</a>', /missing anchor/],
+    ["<a href=&#47;missing>Missing</a>", /missing destination/],
+    ['<i id="again"></i><b id=again></b>', /duplicate HTML ID/],
+    [
+      `<img alt src="${asset}" srcset="${asset} 300w, https://example.org/private.webp 600w">`,
+      /invalid responsive image/,
+    ],
+  ] as const) {
+    await assert.rejects(check(page(content)), reason);
+  }
+  await writeFile(join(dist, "unused.json"), '{"notes":"Private Case Notes"}');
+  await assert.rejects(check(), /private note/);
+});
+
+test("optimized images must reproduce the approved artwork", async (t) => {
+  const { root, dist, check } = await fixture(t);
+  const html = page(`<img alt src="${asset}" srcset="${asset} 300w">`);
+  await assert.rejects(check(html), /missing responsive image/);
+  const original = "web/src/illustrations/home.webp";
+  await mkdir(join(root, "web/src/illustrations"), { recursive: true });
+  await copyFile(join(repoRoot, original), join(root, original));
+  await mkdir(join(dist, "_astro"));
+  await sharp({
+    create: { width: 300, height: 196, channels: 3, background: "white" },
+  })
+    .webp()
+    .toFile(join(dist, asset));
+  await assert.rejects(check(html), /not derived from/);
+});
+
+test("original public images must match their inspected hashes", async (t) => {
+  const { dist, check } = await fixture(t);
+  await mkdir(join(dist, "brand"));
+  const image = await readFile(
     join(repoRoot, "web/public/brand/visose-share.png"),
   );
-  const imagePath = join(brand, "visose-share.png");
-  await writeFile(imagePath, inspectedImage);
-  await validateDist({ root, website });
-  const changedImage = Buffer.from(inspectedImage);
-  changedImage[changedImage.length - 1] ^= 1;
-  await writeFile(imagePath, changedImage);
+  const path = join(dist, "brand/visose-share.png");
+  await writeFile(path, image);
+  await check();
+  image[image.length - 1] ^= 1;
+  await writeFile(path, image);
   await assert.rejects(
-    validateDist({ root, website }),
+    check(),
     /binary asset differs from its inspected SHA-256/,
   );
-  await writeFile(imagePath, inspectedImage);
-  const release = join(root, webReleasePath);
-  await mkdir(release, { recursive: true });
-  await writeFile(join(release, "index.html"), html);
-  await writeFile(join(release, "robots.txt"), "User-agent: *\nDisallow: /\n");
+});
+
+test("release pages must be indexable and have the correct canonical", async (t) => {
+  const { dist, check } = await fixture(t, true);
+  const robots = join(dist, "robots.txt");
+  await writeFile(robots, "User-agent: *\nAllow: /\n");
+  await assert.rejects(check(), /local review content cannot be released/);
+  const html = page("", '<link rel="canonical" href="https://visose.com/">');
+  await check(html);
   await assert.rejects(
-    validateDist({ root, website, release: true }),
-    /local review content cannot be released/,
+    check(html.replace("visose.com", "example.org")),
+    /incorrect canonical/,
   );
-  await writeFile(
-    join(dist, "index.html"),
-    html.replace("</body>", '<a href="/projects#missing">Project</a></body>'),
-  );
-  await assert.rejects(validateDist({ root, website }), /missing anchor/);
-  await writeFile(join(dist, "unused.json"), '{"notes":"Private Case Notes"}');
-  await assert.rejects(validateDist({ root, website }), /private note/);
+  await writeFile(robots, "User-agent: *\nDisallow: /\n");
+  await assert.rejects(check(html), /must allow indexing/);
 });

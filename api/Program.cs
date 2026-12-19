@@ -12,12 +12,17 @@ _ = ContactContract.Current;
 
 if (args.Contains("--review", StringComparer.Ordinal))
 {
-    await ReviewHost.Run([.. args.Where(argument => argument != "--review")]);
+    if (args.Length != 1)
+        throw new ArgumentException("--review takes no other arguments.", nameof(args));
+
+    await ReviewHost.Run();
     return;
 }
 
 var builder = FunctionsApplication.CreateBuilder(args);
-builder.Services.AddSingleton(ContactSettings.Load(builder.Configuration));
+builder.Services.AddSingleton(ContactSettings.Parse(
+    Required("Contact:SenderMailbox"), Required("Contact:RecipientMailbox"), Required("Contact:AllowedOrigins")));
+
 using var certificate = X509CertificateLoader.LoadPkcs12(
     Convert.FromBase64String(Required("AZURE_CLIENT_CERTIFICATE")), null, X509KeyStorageFlags.EphemeralKeySet);
 builder.Services.AddSingleton<TokenCredential>(new ClientCertificateCredential(
@@ -38,5 +43,5 @@ builder.Build().Run();
 string Required(string name)
 {
     return builder.Configuration[name] is { Length: > 0 } value
-    ? value : throw new InvalidOperationException($"Missing {name}.");
+        ? value : throw new InvalidOperationException($"Missing {name}.");
 }

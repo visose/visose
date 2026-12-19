@@ -9,6 +9,10 @@
   tracked files. Treat this source as public.
 - Use pnpm, TypeScript and C#. Prefer direct implementations and framework defaults;
   remove obsolete code and consumers together.
+- Approach cleanup from first principles. Review dependencies, project boundaries,
+  configuration, infrastructure, data contracts, tests and implementation. Question
+  whether each component needs to exist before improving how it is implemented.
+  Prefer removal when the resulting trade-off is negligible.
 - Use current C# features, including collection expressions and target-typed `new`
   where the type is known. Do not add declarations solely to enable them. Prefer
   records and primary constructors for immutable data; classes for services.

@@ -1,99 +1,109 @@
 ---
-import type { AstroComponentFactory } from "astro/runtime/server/index.js";
-import type { Project } from "../../lib/website";
-import { projectGroups } from "../../lib/pages";
+import ProjectDiagram from "../../components/ProjectDiagram.astro";
+import { caseStudies } from "../../lib/pages";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageOpening from "../../components/PageOpening.astro";
-import PageNavigation from "../../components/PageNavigation.astro";
-import ActionLink from "../../components/ActionLink.astro";
-import { ArrowLeft } from "@lucide/astro";
+import Illustration from "../../components/Illustration.astro";
+import Invitation from "../../components/Invitation.astro";
+import { ArrowRight } from "@lucide/astro";
 
 export function getStaticPaths() {
-  return projectGroups.flatMap((group) =>
-    group.projects
-      .filter((project) => project.caseStudy)
-      .map((project) => ({
-        params: { project: project.id },
-        props: { project },
-      })),
-  );
+  return caseStudies.map((props) => ({
+    params: { project: props.study.slug },
+    props,
+  }));
 }
 
-interface Props {
-  project: Project;
-}
-const { project } = Astro.props;
-const study = project.caseStudy;
-if (!study) throw new Error(`${project.id}: missing case study metadata`);
-const diagrams = import.meta.glob<AstroComponentFactory>(
-  "../../components/project-diagrams/*.astro",
-  { eager: true, import: "default" },
-);
-const Diagram =
-  diagrams[`../../components/project-diagrams/${project.id}.astro`];
-if (Boolean(project.diagram) !== Boolean(Diagram))
-  throw new Error(
-    `${project.id}: diagram content and component must both exist`,
-  );
+const { project, study, service, action } = Astro.props;
+const { diagram } = project;
 const navigationSections = [
-  ...(project.diagram
-    ? [{ id: "architecture", heading: project.diagram.title }]
-    : []),
   ...project.details,
+  ...(diagram ? [{ id: "architecture", heading: diagram.title }] : []),
 ];
+const back = { href: `/projects#${project.id}`, label: "Back to projects" };
 ---
 
-<BaseLayout
-  title={`${project.heading} - visose`}
-  description={study.description}
->
-  <PageOpening heading={project.heading}>
-    <p class="mb-5 text-base text-muted">{project.format}</p>
-    <div class="prose" set:html={project.html} />
-    <div class="mt-7 flex">
-      <ActionLink href={study.action.href}>{study.action.label}</ActionLink>
-    </div>
+<BaseLayout page={study}>
+  <PageOpening heading={project.heading} back={back}>
+    <p slot="subtitle" class="eyebrow mb-4 text-accent">
+      {project.format}
+    </p>
+    <Fragment set:html={project.html} />
+    <Illustration slot="art" subject={project.id} placement="opening" />
   </PageOpening>
-  <PageNavigation
-    back={{ href: `/projects#${project.id}`, label: "Back to projects" }}
-    sections={navigationSections}
-  />
-  {project.diagram && Diagram && (
-    <div
+
+  <div class="wrap grid items-start gap-8 py-9 sm:py-13 md:grid-cols-[1fr_1.9fr] md:gap-[8%] lg:py-17">
+    <aside class="hidden min-w-0 md:sticky md:top-8 md:block">
+      <nav aria-label="In this case study">
+        <p class="mb-2 text-caption font-medium">In this case study</p>
+        {navigationSections.map((entry) => (
+          <a
+            class="flex min-h-12 items-center border-t border-line py-2.5 text-caption text-muted no-underline hover:text-accent hover:underline"
+            href={`#${entry.id}`}
+          >
+            {entry.heading}
+          </a>
+        ))}
+      </nav>
+      <div class="mt-3 border-t border-line-strong pt-3">
+        <a
+          class="flex min-h-11 items-center gap-2 py-2 font-medium text-accent no-underline hover:underline"
+          href={action.href}
+        >
+          {action.label}
+          <ArrowRight
+            class="shrink-0"
+            size={17}
+            stroke-width={1.5}
+            aria-hidden="true"
+          />
+        </a>
+        <a
+          class="flex min-h-11 items-center text-caption text-muted hover:text-accent"
+          href="/services#project-requirements"
+        >
+          How we work
+        </a>
+      </div>
+    </aside>
+    <div class="min-w-0">
+      {project.details.map((section) => (
+        <section
+          class="mb-10 scroll-mt-8 last:mb-0 focus:outline-none lg:mb-12"
+          id={section.id}
+          tabindex="-1"
+        >
+          <h2 class="mb-4 text-subsection text-pretty lg:mb-5">
+            {section.heading}
+          </h2>
+          <div
+            class="prose max-w-[64ch] lg:text-body"
+            set:html={section.html}
+          />
+        </section>
+      ))}
+    </div>
+  </div>
+  {diagram && (
+    <section
       id="architecture"
-      class="border-b border-line bg-silver/50 py-8 focus:outline-none sm:py-11"
+      aria-label={diagram.title}
+      class="border-t border-line py-9 focus:outline-none md:py-13"
       tabindex="-1"
     >
       <div class="wrap">
-        <Diagram diagram={project.diagram} />
+        <ProjectDiagram id={project.id} {diagram} />
       </div>
-    </div>
+    </section>
   )}
-  <div class="wrap pt-10 pb-12 sm:pt-12 sm:pb-16">
-    {project.details.map((section) => (
-      <section
-        id={section.id}
-        class="mt-10 scroll-mt-7 border-t border-line pt-9 focus:outline-none first:mt-0 first:border-t-0 first:pt-0 md:grid md:grid-cols-[1fr_1.8fr] md:gap-[7%]"
-        tabindex="-1"
-      >
-        <h2 class="mb-5 text-[29px] md:mb-0 md:text-[32px]">
-          {section.heading}
-        </h2>
-        <div
-          class="prose max-w-[67ch] text-base md:text-lg"
-          set:html={section.html}
-        />
-      </section>
-    ))}
-    <div class="mt-10 flex flex-wrap items-center justify-between gap-x-7 gap-y-4 border-t border-line pt-8 text-base sm:text-lg">
-      <ActionLink href={study.action.href}>{study.action.label}</ActionLink>
-      <a
-        class="inline-flex min-h-11 items-center gap-2"
-        href={`/projects#${project.id}`}
-      >
-        <ArrowLeft size={16} stroke-width={1.4} aria-hidden="true" />
-        Back to projects
-      </a>
-    </div>
+  <div class="wrap flex flex-wrap justify-between gap-x-6 border-t border-line py-5">
+    <a class="flex min-h-11 items-center" href={back.href}>
+      {back.label}
+    </a>
+    <a class="flex min-h-11 items-center gap-2" href={service.route}>
+      {service.heading}
+      <ArrowRight size={17} stroke-width={1.5} aria-hidden="true" />
+    </a>
   </div>
+  <Invitation message={service.inquiry} action={action} />
 </BaseLayout>

@@ -1,17 +1,16 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageOpening from "../components/PageOpening.astro";
-import { page } from "../lib/pages";
-const content = page("company");
-const opening = content.opening;
+import { pages } from "../lib/pages";
+const content = pages.company;
 ---
 
-<BaseLayout title={content.title} description={content.description}>
-  <PageOpening heading={opening.heading} />
+<BaseLayout page={content}>
+  <PageOpening heading={content.heading} />
   <section class="wrap pt-9 pb-12 sm:pt-13 sm:pb-18">
     <div
-      class="prose company-copy max-w-205 text-base sm:text-lg"
-      set:html={opening.html}
+      class="prose company-copy max-w-205 sm:text-lg"
+      set:html={content.html}
     />
   </section>
 </BaseLayout>

@@ -1,97 +1,57 @@
-import { exactKeys, isRecord, plainText } from "./validation.ts";
+import { z } from "astro/zod";
+import definition from "../../../shared/contact-form.json" with { type: "json" };
+import { id, text } from "./metadata.ts";
 
-export interface ContactField {
-  name: string;
-  label: string;
-  type: "text" | "email" | "textarea" | "select";
-  required: boolean;
-  maxLength?: number;
-  options?: string[];
-  placeholder?: string;
-  hint?: string;
-  autocomplete?: string;
-  error?: string;
-}
+const field = z.strictObject({
+  name: id,
+  label: text,
+  required: z.boolean(),
+  hint: text.optional(),
+  autocomplete: text.optional(),
+});
+const input = field
+  .extend({
+    type: z.enum(["text", "email", "textarea"]),
+    placeholder: text.optional(),
+    error: text.optional(),
+    maxLength: z.int().positive(),
+  })
+  .refine(
+    (field) => !!field.error || (!field.required && field.type !== "email"),
+    "Missing field error",
+  );
+const select = field.extend({
+  type: z.literal("select"),
+  placeholder: text,
+  error: text,
+  options: z
+    .record(text, text.nullable())
+    .refine((options) => Object.keys(options).length > 0),
+});
+const contact = z.strictObject({
+  maxBodyBytes: z.int().positive(),
+  form: z
+    .array(z.discriminatedUnion("type", [input, select]))
+    .refine(
+      (fields) =>
+        new Set(fields.map((field) => field.name)).size === fields.length,
+      "Duplicate contact field",
+    ),
+  optionalDetails: text,
+  submit: text,
+  sendAnother: text,
+  success: text,
+  error: text,
+  sending: text,
+  pending: text,
+  invalidFields: text,
+  invalid: text,
+  tooLong: text.includes("{maxLength}"),
+});
 
-export interface ContactFormDefinition {
-  maxBodyBytes: number;
-  form: ContactField[];
-  optionalDetails: string;
-  submit: string;
-  sendAnother: string;
-  success: string;
-  error: string;
-  sending: string;
-  pending: string;
-  invalidFields: string;
-  invalid: string;
-  tooLong: string;
-}
+export const contactForm = contact.parse(definition);
+export type ContactField = (typeof contactForm.form)[number];
 
-export function readContactForm(value: unknown): ContactFormDefinition {
-  const messages = [
-    "optionalDetails",
-    "submit",
-    "sendAnother",
-    "success",
-    "error",
-    "sending",
-    "pending",
-    "invalidFields",
-    "invalid",
-    "tooLong",
-  ];
-  if (
-    !exactKeys(value, ["maxBodyBytes", "form", ...messages]) ||
-    !Number.isSafeInteger(value.maxBodyBytes) ||
-    (value.maxBodyBytes as number) <= 0 ||
-    !Array.isArray(value.form) ||
-    !value.form.length ||
-    !messages.every((key) => plainText(value[key])) ||
-    !(value.tooLong as string).includes("{maxLength}")
-  )
-    throw new Error("Invalid contact form definition.");
-
-  const names = new Set<string>();
-  for (const field of value.form) {
-    if (!isRecord(field)) throw new Error("Invalid contact field.");
-    const keys = [
-      "name",
-      "label",
-      "type",
-      "required",
-      ...(field.type === "select" ? ["options"] : ["maxLength"]),
-      ...["hint", "placeholder", "error", "autocomplete"].filter(
-        (key) => key in field,
-      ),
-    ];
-    if (
-      !exactKeys(field, keys) ||
-      typeof field.name !== "string" ||
-      !/^[a-z][a-z0-9-]*$/.test(field.name) ||
-      names.has(field.name) ||
-      !plainText(field.label) ||
-      typeof field.required !== "boolean" ||
-      !["text", "email", "textarea", "select"].includes(field.type as string) ||
-      ("hint" in field && !plainText(field.hint)) ||
-      ("placeholder" in field && !plainText(field.placeholder)) ||
-      ("autocomplete" in field && !plainText(field.autocomplete)) ||
-      (("error" in field ||
-        field.required ||
-        field.type === "email" ||
-        field.type === "select") &&
-        !plainText(field.error)) ||
-      (field.type === "select"
-        ? !("placeholder" in field) ||
-          !Array.isArray(field.options) ||
-          !field.options.length ||
-          !field.options.every(plainText) ||
-          new Set(field.options).size !== field.options.length
-        : !Number.isSafeInteger(field.maxLength) ||
-          (field.maxLength as number) <= 0)
-    )
-      throw new Error("Invalid contact field: " + field.name);
-    names.add(field.name);
-  }
-  return value as unknown as ContactFormDefinition;
-}
+const area = contactForm.form.find((field) => field.name === "area");
+if (area?.type !== "select") throw new Error("Missing contact work types.");
+export const workTypes = Object.keys(area.options);
