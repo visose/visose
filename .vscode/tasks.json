@@ -6,9 +6,8 @@
       "type": "process",
       "command": "dotnet",
       "args": ["build", "api"],
-      "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": "$msCompile",
-      "presentation": { "reveal": "silent", "panel": "shared" }
+      "presentation": { "reveal": "silent" }
     }
   ]
 }

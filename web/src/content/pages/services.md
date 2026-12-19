@@ -1,51 +1,72 @@
 ---
-title: Services - visose
-description: Software development, technical consulting and maintenance for design and engineering. How projects are scoped, reviewed and delivered.
+title: CAD, BIM and robotics software development services - visose
+description: Custom CAD applications, BIM automation, plugins and robotics software. Commission a product, extend your development team or assess a technical risk.
 heading: Services
+action:
+  label: Discuss an assessment
+  area: Technical consulting
 ---
 
-Software development, technical consulting and support for design, engineering and manufacturing.
+We build commercial products and in-house tools for software companies and engineering teams. You can commission a complete application, bring us into your team or start with a technical assessment.
 
-## Software development {#software-development}
+## Development services {#software-development}
 
-We build new web and desktop applications, CAD plugins and robotics software. We also extend existing products and improve established codebases. Work can be arranged as a defined project or reserved development time.
+- [Consulting](#technical-assessment)
+- [Support](#maintenance-and-support)
+- [How we work](#project-requirements)
+- [Fees and ownership](#fees-and-scope)
 
-- [CAD and 3D application development](/services/cad-and-3d-application-development)
-- [CAD plugin development](/services/cad-plugin-development)
-- [Robotics software development](/services/robotics-software-development)
+### CAD and 3D applications {#applications}
+
+Give users a 3D workspace where they can model a design and evaluate it against your engineering criteria. We build complete web and desktop applications or supply geometry and analysis libraries for existing products.
+
+### CAD plugins and integrations {#plugins-and-integrations}
+
+Bring your product into the CAD platforms your customers already use. For in-house teams, we automate repetitive design work and connect models to company data, calculations and production systems.
+
+### Robotics software {#robotics-software}
+
+Build a programming environment for your equipment or add toolpath planning, motion simulation and controller output to existing CAD/CAM or production software.
 
 ## Technical consulting {#technical-assessment}
 
-We review architecture and code, assess feasibility and plan integrations. An assessment sets out the recommended approach, risks and next steps, with a prototype where useful.
+If a product depends on an unproven technical approach, we can test it on your data. For existing software, we can review the code and architecture. A paid assessment identifies the main risks and gives you a recommended approach and an implementation plan.
 
-When several teams or suppliers contribute to a product, we help them agree on responsibilities, interfaces and how to release their work together.
+For products built by several teams, we also design the interfaces between components and plan how to test and release them together.
 
-[Read the marine engineering software case study](/projects/technical-consulting-for-marine-design-software)
+[Marine engineering software case study](/projects/technical-consulting-for-marine-design-software)
 
-[Discuss a technical assessment](/contact?area=Technical%20consulting)
+[Discuss an assessment](/contact?area=Technical%20consulting)
+
+### Considering a technical assessment? {#discuss-an-assessment}
+
+Tell us what you need to decide, what you’ve tried and where the uncertainty lies.
+
+- [How we work](/services#project-requirements)
+- [Technical consulting](/services#technical-assessment)
 
 ## Maintenance and support {#maintenance-and-support}
 
-Compatibility updates, troubleshooting, regression testing and planned releases for agreed applications and versions. Support scope, budget and response arrangements are agreed separately.
+We maintain applications and plugins through platform upgrades and new releases. This can include diagnosing defects, updating dependencies, testing for regressions and preparing installers.
 
-We also offer [commercial support for Robots](/projects/robots#commercial-support).
+We agree on the software and versions covered, the budget and how we’ll respond to issues. We also offer [commercial support for Robots](/projects/robots#commercial-support).
 
-[Discuss maintenance and support](/contact?area=Maintenance%20or%20support)
+[Discuss ongoing support](/contact?area=Maintenance%20or%20support)
 
-## Working together {#project-requirements}
+## How we work {#project-requirements}
 
-We start by discussing who will use the software, what it needs to do and any existing systems or constraints. You do not need a complete specification to start.
+You work directly with the developer responsible for your software. We start by looking at how your users work today and what the software needs to change.
 
-1. **Scope:** We define the requirements, technical approach and deliverables with you. Where needed, we start with a paid technical assessment.
-2. **Development:** We implement and test the software, then review working versions with you at agreed stages.
-3. **Delivery:** We verify the software against the agreed requirements and hand over the source code, build and deployment instructions, and maintenance notes. Your team or another developer can continue the work.
+1. **Define the scope** We agree on what to build first, how to test it and how to divide the work into milestones.
+2. **Review working software** At each milestone, you try the software with your own models or data. We review the results together and agree on any changes.
+3. **Hand over the software** We check the result against the agreed requirements and deliver the source code, build and deployment instructions, and maintenance notes.
 
-[Discuss a project](/contact)
+## Fees and ownership {#fees-and-scope}
 
-## Scope, fees and ownership {#fees-and-scope}
+**For a defined project**, we agree on deliverables, milestones, fees and the payment schedule before development starts.
 
-**You own the custom code developed for your project.** Pre-existing and third-party components retain their existing ownership and licenses.
+**For ongoing development**, you can reserve time with us and decide which features or technical issues to work on as priorities change.
 
-Each proposal sets out the scope, deliverables, fee, payment schedule, deployment and hosting responsibilities, and any ongoing service costs.
+**You own the custom code we develop for you.** Your team or another developer can continue the work. Pre-existing and third-party components retain their original ownership and licenses.
 
-Fees exclude VAT where applicable.
+The proposal identifies who will handle deployment and hosting, including any ongoing costs. Fees exclude VAT where applicable.

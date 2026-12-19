@@ -1,0 +1,81 @@
+---
+import { ArrowUpRight } from "@lucide/astro";
+import Illustration from "./Illustration.astro";
+import { serviceAreas, section, type Page } from "../lib/pages";
+
+interface Props {
+  id?: string;
+  content: Page;
+  illustrated?: boolean;
+}
+const { content, illustrated } = Astro.props;
+---
+
+<div
+  id={Astro.props.id}
+  class:list={["grid", !illustrated && "lg:grid-cols-3 lg:gap-[4.5%]"]}
+>
+  {serviceAreas.map((service) => {
+    const { id, icon } = service;
+    const entry = section(content, id);
+    return (
+      <section
+        class:list={[
+          "relative grid min-w-0 items-center border-line",
+          illustrated
+            ? "gap-x-[6%] gap-y-4 border-t py-7 first:border-0 last:pb-0 sm:grid-cols-[37%_1fr] lg:py-11"
+            : "grid-cols-[3.5rem_1fr] gap-x-4 border-b py-5 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[4.5rem_1fr] sm:gap-x-7 sm:py-7 lg:block lg:border-0 lg:py-0",
+        ]}
+      >
+        {illustrated ? (
+          <Illustration
+            subject={service.key}
+            placement="service"
+            class="mx-auto max-w-92 sm:max-w-none"
+          />
+        ) : (
+          <img
+            src={`/brand/icon-${icon}.svg`}
+            alt=""
+            width="80"
+            height="64"
+            class="block w-14 sm:w-18 lg:mb-4"
+          />
+        )}
+        <div class:list={["min-w-0", !illustrated && "max-sm:contents"]}>
+          <h3
+            id={id}
+            class:list={[
+              "leading-tight text-pretty",
+              illustrated
+                ? "text-subsection"
+                : "text-[clamp(1.2rem,5vw,1.35rem)] lg:text-[clamp(1.175rem,1.85vw,1.7rem)]",
+            ]}
+          >
+            <a
+              href={service.route}
+              class="flex items-center justify-between gap-2 no-underline after:absolute after:inset-0"
+            >
+              {entry.heading}
+              <ArrowUpRight
+                class="shrink-0 text-accent"
+                size={22}
+                stroke-width={1.5}
+                aria-hidden="true"
+              />
+            </a>
+          </h3>
+          <div
+            class:list={[
+              "prose mt-3 text-muted",
+              illustrated
+                ? "max-w-[58ch] lg:mt-5 lg:text-body"
+                : "col-span-full lg:mt-4 xl:text-body",
+            ]}
+            set:html={entry.html}
+          />
+        </div>
+      </section>
+    );
+  })}
+</div>

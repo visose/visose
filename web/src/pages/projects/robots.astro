@@ -1,12 +1,36 @@
 ---
-import { ChevronDown, X } from "@lucide/astro";
+import {
+  ChevronDown,
+  X,
+  BookOpen,
+  GraduationCap,
+  Presentation,
+  CirclePlay,
+  CodeXml,
+  GalleryHorizontal,
+  Newspaper,
+  Library,
+  Search,
+  Earth,
+  ArrowDown,
+  ArrowUpRight,
+  MessagesSquare,
+  Wrench,
+  PackageOpen,
+  Braces,
+} from "@lucide/astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ActionLink from "../../components/ActionLink.astro";
+import GitHubIcon from "../../components/GitHubIcon.astro";
 import PageOpening from "../../components/PageOpening.astro";
-import { groupLinkLists, page, section } from "../../lib/pages";
+import Illustration from "../../components/Illustration.astro";
+import { pages, section } from "../../lib/pages";
+import { isRelease } from "../../lib/build";
+import { robotsDownloadBadge } from "../../lib/images";
 
-const robots = page("robots");
-const opening = robots.opening;
+const robots = pages.robots;
 const product = section(robots, "programming-and-simulation");
+const models = section(robots, "supported-robots");
 const architecture = section(robots, "software-architecture");
 const resources = section(robots, "downloads-and-documentation");
 const teaching = section(robots, "teaching-and-research");
@@ -15,22 +39,55 @@ const support = section(robots, "support-and-development");
 const commercial = section(robots, "commercial-support");
 const community = section(robots, "community-support");
 const references = section(robots, "references");
-const groups = robots.sections.filter((entry) =>
-  entry.id.startsWith("reference-"),
+const repository = "https://github.com/visose/Robots";
+const badge = isRelease
+  ? robotsDownloadBadge
+  : import.meta.env.ROBOTS_BADGE_PREVIEW;
+const shortcuts = [
+  { label: "Documentation", href: `${repository}/wiki`, Icon: BookOpen },
+  {
+    label: "Discussions",
+    href: `${repository}/discussions`,
+    Icon: MessagesSquare,
+  },
+  {
+    label: "Support",
+    suffix: " & development",
+    href: `#${support.id}`,
+    Icon: Wrench,
+  },
+  { label: "References", href: `#${references.id}`, Icon: Library },
+];
+const columns =
+  "wrap section-space md:grid md:grid-cols-2 md:gap-[5%] min-[59.375rem]:gap-[8%]";
+const sideColumn =
+  "mt-8 border-t border-line pt-7.5 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-7 min-[59.375rem]:pl-10";
+const resourceIcons: Record<string, typeof BookOpen> = {
+  "reference-research": BookOpen,
+  "reference-theses": GraduationCap,
+  "reference-teaching": Presentation,
+  "reference-videos": CirclePlay,
+  "reference-software": CodeXml,
+  "reference-projects": GalleryHorizontal,
+  "reference-resources": Newspaper,
+  "reference-directories": Library,
+};
+const groups = robots.sections
+  .filter(({ id }) => id.startsWith("reference-"))
+  .map((entry) => ({
+    ...entry,
+    Icon: resourceIcons[entry.id] ?? BookOpen,
+    count: entry.html.match(/<li>/g)?.length ?? 0,
+  }));
+const referenceCount = groups.reduce((sum, group) => sum + group.count, 0);
+const highlights = groups.filter(({ id }) =>
+  ["reference-research", "reference-theses", "reference-videos"].includes(id),
 );
-const count = (html: string) => (html.match(/<li>/g) ?? []).length;
-const referenceCount = groups.reduce(
-  (sum, group) => sum + count(group.html),
-  0,
-);
-const research = section(robots, "reference-research");
-const theses = section(robots, "reference-theses");
-const videos = section(robots, "reference-videos");
 ---
 
-<BaseLayout title={robots.title} description={robots.description}>
-  <PageOpening heading={opening.heading}>
-    <span slot="heading" class="inline-flex items-center gap-4">
+<BaseLayout page={robots}>
+  <PageOpening heading={robots.heading}>
+    <span slot="heading" class="flex items-center gap-4">
       <img
         src="/brand/robots.svg"
         alt=""
@@ -38,102 +95,132 @@ const videos = section(robots, "reference-videos");
         height="56"
         class="size-11 shrink-0 sm:size-14"
       />
-      {opening.heading}
+      {robots.heading}
     </span>
-    <Fragment set:html={groupLinkLists(opening.html)} />
+    <p slot="subtitle" class="eyebrow mb-4 text-accent">
+      Open source by visose
+    </p>
+    <Fragment set:html={robots.html} />
+    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-base lg:mt-9 lg:gap-x-7">
+      <ActionLink href={repository} class="max-xl:gap-3 max-xl:px-4">
+        <span class="flex items-center gap-2.5">
+          <GitHubIcon />
+          <span>
+            <span class="max-xl:sr-only">View on </span>GitHub
+          </span>
+        </span>
+      </ActionLink>
+      <a
+        class="inline-flex min-h-11 items-center gap-2 font-medium text-accent no-underline hover:text-ink hover:underline"
+        href={`#${resources.id}`}
+      >
+        <span>
+          Install<span class="max-[23rem]:sr-only"> Robots</span>
+        </span>
+        <ArrowDown size={18} stroke-width={1.6} aria-hidden="true" />
+      </a>
+    </div>
+    <Illustration slot="art" subject={robots.key} placement="opening" />
   </PageOpening>
 
-  <section
-    class="on-dark scroll-mt-7 pt-10 pb-4.5 md:pt-16 md:pb-7"
-    id={teaching.id}
-    aria-labelledby="adoption-title"
-  >
-    <div class="wrap">
-      <div class="md:grid md:grid-cols-2 md:gap-[5%] min-[59.375rem]:gap-[8%]">
-        <h2 class="mb-6 max-w-[22ch]" id="adoption-title">
-          {teaching.heading}
-        </h2>
-        <div>
-          <div
-            class="prose max-w-[68ch] text-base md:text-body"
-            set:html={teaching.html}
+  <nav aria-label="Robots" class="on-dark bg-slate">
+    <div class="wrap grid grid-cols-[1.1fr_1fr] items-center gap-x-4 gap-y-2 py-4 md:flex md:justify-between md:gap-x-3 md:py-5">
+      {shortcuts.map(({ label, suffix, href, Icon }) => (
+        <a
+          class="inline-flex min-h-11 items-center gap-2.5 text-caption leading-snug no-underline hover:text-sand focus-visible:text-sand max-[23rem]:gap-1.5 max-[23rem]:text-sm lg:gap-3.5 lg:text-body"
+          href={href}
+        >
+          <Icon
+            size={21}
+            stroke-width={1.5}
+            aria-hidden="true"
+            class="shrink-0 text-sand"
           />
-          <ul class="research-links m-0 mt-6 grid grid-cols-[max-content_1fr_1fr] gap-x-3 list-none p-0 text-caption sm:mt-7.5 sm:flex sm:flex-wrap sm:gap-x-6 md:gap-x-7 md:gap-y-4.5">
-            {[research, theses, videos].map((entry) => (
-              <li>
-                <a
-                  class="inline-flex min-h-11 flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5"
-                  href={`#${entry.id}`}
-                >
-                  <strong class="text-xl tabular-nums">
-                    {count(entry.html)}
-                  </strong>{" "}
-                  {entry.heading.toLowerCase()}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <details
-        class="institutions group mt-9 scroll-mt-7 border-t border-line-strong"
-        id={institutions.id}
+          <span>
+            {label}
+            {suffix && <span class="max-md:sr-only">{suffix}</span>}
+          </span>
+          {href.startsWith("https") && (
+            <ArrowUpRight
+              size={16}
+              stroke-width={1.5}
+              class="shrink-0 text-muted max-lg:hidden"
+              aria-hidden="true"
+            />
+          )}
+        </a>
+      ))}
+    </div>
+  </nav>
+
+  <div class={columns}>
+    {[
+      { entry: resources, Icon: PackageOpen },
+      { entry: architecture, Icon: Braces },
+    ].map(({ entry, Icon }) => (
+      <section
+        class:list={["scroll-mt-7", entry === architecture && sideColumn]}
+        id={entry.id}
       >
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-body">
-          <span>{institutions.heading}</span>
-          <ChevronDown
-            class="shrink-0 group-open:rotate-180"
-            size={20}
+        <h2 class="mb-6 flex items-center gap-3 text-subsection">
+          <Icon
+            size={28}
+            class="shrink-0 text-accent"
+            stroke-width={1.35}
             aria-hidden="true"
           />
-        </summary>
-        <div
-          class="prose max-w-none pb-6 text-caption"
-          set:html={institutions.html}
-        />
-      </details>
-    </div>
-  </section>
+          {entry.heading}
+        </h2>
+        <div class="prose max-w-[66ch]" set:html={entry.html} />
+        {entry === resources && (
+          <a
+            class="mt-4 inline-flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 text-caption font-medium text-accent no-underline hover:text-ink hover:underline"
+            href="https://www.rhinopackages.com/packages/Robots/"
+            aria-label="Robots downloads on Rhino Packages"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              Rhino Packages
+              <ArrowUpRight
+                class="max-[23rem]:hidden"
+                size={16}
+                aria-hidden="true"
+              />
+            </span>
+            {badge && (
+              <img
+                src={badge}
+                alt=""
+                referrerpolicy="no-referrer"
+                loading="lazy"
+              />
+            )}
+          </a>
+        )}
+      </section>
+    ))}
+  </div>
 
   <section
-    class="wrap scroll-mt-7 py-10 md:grid md:grid-cols-2 md:gap-[5%] md:pt-16 md:pb-18 min-[59.375rem]:gap-[8%]"
+    class="scroll-mt-7 bg-silver"
     id={product.id}
     aria-labelledby="programming-title"
   >
-    <div>
-      <h2 class="mb-6" id="programming-title">
-        {product.heading}
-      </h2>
-      <div
-        class="prose max-w-[68ch] text-base md:text-body"
-        set:html={product.html}
-      />
-    </div>
-    <div
-      class="mt-8 border-t border-line pt-7.5 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-7 min-[59.375rem]:pl-10"
-      id={architecture.id}
-    >
-      <h3 class="mb-5 text-[23px] md:text-2xl">{architecture.heading}</h3>
-      <div class="prose max-w-[68ch] text-base" set:html={architecture.html} />
+    <div class:list={[columns, "lg:grid-cols-[1.15fr_1fr]"]}>
+      <div>
+        <h2 class="mb-6 text-subsection" id="programming-title">
+          {product.heading}
+        </h2>
+        <div class="prose max-w-[65ch]" set:html={product.html} />
+      </div>
+      <div class={sideColumn} id={models.id}>
+        <h3 class="mb-5 text-project">{models.heading}</h3>
+        <div class="prose" set:html={models.html} />
+      </div>
     </div>
   </section>
 
   <section
-    class="robot-resources wrap scroll-mt-7 pb-10 md:grid md:grid-cols-2 md:gap-[5%] md:pb-16 min-[59.375rem]:gap-[8%]"
-    id={resources.id}
-    aria-labelledby="resources-title"
-  >
-    <h2 class="mb-6" id="resources-title">
-      {resources.heading}
-    </h2>
-    <div
-      class="prose max-w-[68ch] text-base md:text-body"
-      set:html={resources.html}
-    />
-  </section>
-
-  <section
-    class="wrap scroll-mt-7 border-t border-line py-10 md:grid md:grid-cols-[1.15fr_1fr] md:gap-[5%] md:pt-14 md:pb-16 min-[59.375rem]:gap-[10%]"
+    class:list={[columns, "scroll-mt-7 lg:grid-cols-[1.15fr_1fr]"]}
     id={support.id}
     aria-labelledby="support-title"
   >
@@ -141,75 +228,158 @@ const videos = section(robots, "reference-videos");
       <h2 class="mb-6 max-w-[20ch]" id="support-title">
         {support.heading}
       </h2>
-      <div
-        class="prose max-w-[68ch] text-base md:text-body"
-        set:html={support.html}
-      />
+      <div class="prose max-w-[55ch] md:text-body" set:html={support.html} />
     </div>
-    <div class="mt-8 border-t border-line pt-7.5 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-7 min-[59.375rem]:pl-10">
+    <div class={sideColumn}>
       {[commercial, community].map((entry) => (
-        <section class="mt-9 scroll-mt-7 first:mt-0" id={entry.id}>
-          <h3 class="mb-5 text-[23px] md:text-2xl">{entry.heading}</h3>
-          <div class="prose max-w-[68ch] text-base" set:html={entry.html} />
+        <section class="mt-8 scroll-mt-7 first:mt-0" id={entry.id}>
+          <h3 class="mb-4 text-project">{entry.heading}</h3>
+          <div class="prose max-w-[68ch]" set:html={entry.html} />
+          {entry === commercial && (
+            <ActionLink
+              class="mt-6 max-lg:gap-3 max-lg:px-4 max-lg:text-caption"
+              href={robots.action.href}
+            >
+              {robots.action.label}
+            </ActionLink>
+          )}
         </section>
       ))}
     </div>
   </section>
 
   <section
-    class="min-h-svh scroll-mt-7 bg-silver pt-10 pb-12 md:pt-14 md:pb-18"
+    class="on-dark bg-graphite scroll-mt-7 pt-10 pb-4.5 md:pt-16 md:pb-7"
+    id={teaching.id}
+    aria-labelledby="adoption-title"
+  >
+    <div class="wrap">
+      <div class="grid items-center gap-7 lg:grid-cols-[1fr_1.08fr] lg:gap-[5%]">
+        <div>
+          <h2 class="mb-5 max-w-[26ch]" id="adoption-title">
+            {teaching.heading}
+          </h2>
+          <div
+            class="prose max-w-[64ch] text-panel md:text-body"
+            set:html={teaching.html}
+          />
+          <ul class="research-links m-0 mt-7 flex flex-wrap gap-x-6 gap-y-3 list-none p-0 text-sm lg:gap-x-10 lg:text-caption">
+            {highlights.map((entry) => (
+              <li>
+                <a
+                  class="inline-flex min-h-11 flex-col items-start gap-1 no-underline hover:text-sand focus-visible:text-sand"
+                  href={`#${entry.id}`}
+                >
+                  <span class="text-3xl leading-tight text-sand tabular-nums lg:text-[2.25rem]">
+                    {entry.count}
+                  </span>
+                  <span class="underline decoration-line-strong underline-offset-4">
+                    {entry.heading.toLowerCase()}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Illustration
+          class="mx-auto max-w-165"
+          subject="schools"
+          alt="Selected university locations across the Americas, Europe, Asia and Australia"
+        />
+      </div>
+      <details
+        class="institutions group mt-9 scroll-mt-7 border-t border-line-strong"
+        id={institutions.id}
+      >
+        <summary class="flex items-center justify-between gap-5 py-5 text-body">
+          <span class="inline-flex items-center gap-3">
+            <Earth
+              size={21}
+              stroke-width={1.5}
+              class="shrink-0 text-sand"
+              aria-hidden="true"
+            />
+            {institutions.heading}
+          </span>
+          <ChevronDown
+            class="shrink-0 group-open:rotate-180"
+            size={20}
+            aria-hidden="true"
+          />
+        </summary>
+        <div class="prose pb-6 text-caption" set:html={institutions.html} />
+      </details>
+    </div>
+  </section>
+
+  <section
+    class="section-space scroll-mt-7 bg-silver"
     id={references.id}
     aria-labelledby="references-title"
   >
     <div class="wrap">
-      <div class="mb-8 md:grid md:grid-cols-[1fr_1.4fr] md:gap-[8%]">
-        <h2 class="mb-6" id="references-title">
-          {references.heading}
-        </h2>
-        <div class="prose max-w-[68ch] text-base" set:html={references.html} />
-      </div>
-      <div class="reference-search invisible max-w-180">
-        <label class="mb-2 block text-caption" for="reference-query">
-          Search references
-        </label>
-        <div class="relative">
-          <input
-            class="min-h-12 w-full min-w-0 rounded-none border border-control bg-paper py-3 pr-12 pl-4 text-base caret-ink transition-colors duration-200 placeholder:text-placeholder placeholder:opacity-100"
-            type="search"
-            id="reference-query"
-            placeholder="Title, author or keyword"
-            autocomplete="off"
-            aria-controls="reference-groups"
-          />
-          <button
-            class="absolute inset-y-0 right-0 flex w-12 items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-ink"
-            type="button"
-            id="clear-search"
-            aria-label="Clear search"
-            hidden
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+      <div class="mb-7 grid gap-6 lg:mb-10 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-[8%]">
+        <div>
+          <h2 class="mb-4" id="references-title">
+            {references.heading}
+          </h2>
+          <div class="prose max-w-[60ch]" set:html={references.html} />
+        </div>
+        <div class="reference-search invisible">
+          <div class="mb-2 flex items-baseline justify-between gap-2">
+            <label class="text-caption" for="reference-query">
+              Search<span class="sr-only"> references</span>
+            </label>
+            <output
+              for="reference-query"
+              class="text-sm text-muted tabular-nums"
+            >
+              {referenceCount} references
+            </output>
+          </div>
+          <div class="relative">
+            <Search
+              class="absolute top-1/2 left-4 -translate-y-1/2 text-muted pointer-events-none"
+              size={20}
+              stroke-width={1.5}
+              aria-hidden="true"
+            />
+            <input
+              class="min-h-12 w-full rounded-sm border border-control bg-paper py-3 px-12 transition-colors placeholder:text-placeholder placeholder:opacity-100"
+              type="search"
+              id="reference-query"
+              placeholder="Title, author or keyword"
+              autocomplete="off"
+              aria-controls="reference-groups"
+            />
+            <button
+              class="absolute inset-y-0 right-0 flex w-12 items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-ink"
+              type="button"
+              id="clear-search"
+              aria-label="Clear search"
+              hidden
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
-      <p
-        class="reference-status mt-4 mb-6 text-sm text-muted"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {referenceCount} references
-      </p>
       <div id="reference-groups">
-        {groups.map((group) => (
+        {groups.map(({ id, heading, html, count, Icon }) => (
           <details
             class="reference-group group scroll-mt-7 border-t border-line-strong last:border-b"
-            id={group.id}
+            id={id}
           >
-            <summary class="flex cursor-pointer list-none items-center gap-5 py-5">
-              <h3 class="m-0 flex-1 text-xl md:text-[22px]">{group.heading}</h3>
+            <summary class="flex items-center gap-3 py-4 sm:gap-5 md:py-5 group-open:text-accent hover:text-accent">
+              <Icon
+                size={22}
+                stroke-width={1.4}
+                aria-hidden="true"
+                class="shrink-0 text-accent"
+              />
+              <h3 class="flex-1 text-intro md:text-xl">{heading}</h3>
               <span class="reference-count text-caption text-muted tabular-nums">
-                {count(group.html)}
+                {count}
               </span>
               <ChevronDown
                 class="shrink-0 group-open:rotate-180"
@@ -217,39 +387,64 @@ const videos = section(robots, "reference-videos");
                 aria-hidden="true"
               />
             </summary>
-            <div class="reference-list" set:html={group.html} />
+            <div class="reference-list" set:html={html} />
           </details>
         ))}
       </div>
-      <p class="reference-empty pt-2.5 pb-5 text-base" hidden>
-        No references match your search. Try another term or clear the search.
+      <p class="reference-empty pt-2.5 pb-5" hidden>
+        Try another term or clear the search.
       </p>
     </div>
   </section>
 </BaseLayout>
 
 <script>
-  const search = document.querySelector<HTMLInputElement>("#reference-query")!;
-  const clear = document.querySelector<HTMLButtonElement>("#clear-search")!;
-  const status = document.querySelector<HTMLElement>(".reference-status")!;
-  const empty = document.querySelector<HTMLElement>(".reference-empty")!;
+  const references = document.querySelector<HTMLElement>("#references")!;
+  const footer = document.querySelector("footer")!;
+  const controls = references.querySelector(".reference-search")!;
+  const search = controls.querySelector("input")!;
+  const clear = controls.querySelector<HTMLButtonElement>("#clear-search")!;
+  const status = controls.querySelector("output")!;
+  const empty = references.querySelector<HTMLElement>(".reference-empty")!;
   const normalize = (text: string) =>
     text
       .normalize("NFD")
       .replace(/\p{Diacritic}/gu, "")
-      .toLocaleLowerCase();
-  const groups = [
-    ...document.querySelectorAll<HTMLDetailsElement>(".reference-group"),
-  ].map((element) => ({
-    element,
-    count: element.querySelector<HTMLElement>(".reference-count")!,
-    entries: [...element.querySelectorAll<HTMLLIElement>("li")].map((item) => ({
-      item,
-      text: normalize(item.textContent ?? ""),
-    })),
-  }));
+      .toLowerCase();
+  const groups = Array.from(
+    references.querySelectorAll("details"),
+    (element) => ({
+      element,
+      count: element.querySelector(".reference-count")!,
+      entries: Array.from(element.querySelectorAll("li"), (item) => ({
+        item,
+        text: normalize(item.textContent),
+      })),
+    }),
+  );
+
+  // Keep a shrinking list from moving the control. Release the space on scroll up.
+  let heldScroll = 0;
+  function keepPosition() {
+    const top = references.getBoundingClientRect().top;
+    const height = Math.ceil(innerHeight - top - footer.offsetHeight);
+    references.style.minHeight = height > 0 ? `${height}px` : "";
+    heldScroll = height > 0 ? scrollY : 0;
+  }
+  const scrollEvent = "onscrollend" in window ? "scrollend" : "scroll";
+  window.addEventListener(scrollEvent, () => {
+    if (scrollY < heldScroll) keepPosition();
+  });
+  window.addEventListener("resize", () => {
+    references.style.minHeight = "";
+    heldScroll = 0;
+  });
+  for (const summary of references.querySelectorAll("summary"))
+    summary.addEventListener("click", keepPosition);
+
   function filter() {
-    const words = normalize(search.value).trim().split(/\s+/).filter(Boolean);
+    keepPosition();
+    const words = normalize(search.value).match(/\S+/g) ?? [];
     let total = 0;
     for (const group of groups) {
       let matches = 0;
@@ -266,20 +461,19 @@ const videos = section(robots, "reference-videos");
     clear.hidden = words.length === 0;
     empty.hidden = total !== 0;
   }
+  function clearSearch() {
+    search.value = "";
+    filter();
+  }
   function revealReference(hash = location.hash) {
-    const group = groups.find(({ element }) => `#${element.id}` === hash);
-    if (group) {
-      if (search.value) {
-        search.value = "";
-        filter();
-      }
-      group.element.open = true;
-    }
+    const target = document.getElementById(hash.slice(1));
+    if (!(target instanceof HTMLDetailsElement)) return;
+    if (search.value && references.contains(target)) clearSearch();
+    target.open = true;
   }
   search.addEventListener("input", filter);
   clear.addEventListener("click", () => {
-    search.value = "";
-    filter();
+    clearSearch();
     search.focus();
   });
   window.addEventListener("hashchange", () => revealReference());
@@ -287,9 +481,7 @@ const videos = section(robots, "reference-videos");
     ".research-links a",
   ))
     link.addEventListener("click", () => revealReference(link.hash));
-  document
-    .querySelector<HTMLElement>(".reference-search")!
-    .classList.remove("invisible");
+  controls.classList.remove("invisible");
   revealReference();
 </script>
 
@@ -301,25 +493,23 @@ const videos = section(robots, "reference-videos");
     .reference-group::details-content {
       transition: none;
     }
-    .robot-resources :global(ul) {
+    #downloads-and-documentation :global(code) {
+      font: var(--text-caption) var(--font-mono);
+    }
+    #downloads-and-documentation :global(ol) {
+      margin-block: 1.25rem;
+      padding-left: 1.35rem;
+    }
+    #downloads-and-documentation :global(li::marker) {
+      color: var(--color-accent);
+      font-weight: 550;
+    }
+    :is(.institutions, .reference-list) :global(ul) {
       list-style: none;
-      margin: 0;
       padding: 0;
-    }
-    .robot-resources :global(li) {
-      margin: 0;
-      padding-block: 10px;
-      border-top: 1px solid var(--color-line);
-    }
-    .robot-resources :global(li:first-child) {
-      padding-top: 0;
-      border-top: 0;
     }
     .institutions :global(ul) {
-      columns: 1;
       gap: 36px;
-      list-style: none;
-      padding: 0;
       margin-top: 28px;
       max-width: none;
     }
@@ -329,11 +519,13 @@ const videos = section(robots, "reference-videos");
       margin: 0;
       line-height: 1.45;
     }
-    .institutions :global(em) {
+    :is(.institutions, .reference-list) :global(em) {
       display: block;
       font-style: normal;
-      font-size: 13px;
       color: var(--color-muted);
+    }
+    .institutions :global(em) {
+      font-size: 13px;
       margin-top: 3px;
     }
     #community-support :global(p:last-child) {
@@ -341,14 +533,11 @@ const videos = section(robots, "reference-videos");
       color: var(--color-muted);
     }
     .reference-list :global(ul) {
-      list-style: none;
       margin: 0 0 24px;
-      padding: 0;
     }
     .reference-list :global(li) {
       padding-block: 15px;
       border-top: 1px solid var(--color-line);
-      font-size: 16px;
       line-height: 1.5;
     }
     .reference-list :global(a) {
@@ -359,11 +548,8 @@ const videos = section(robots, "reference-videos");
       text-decoration-color: currentColor;
     }
     .reference-list :global(em) {
-      display: block;
       margin-top: 6px;
       font-size: 14px;
-      font-style: normal;
-      color: var(--color-muted);
     }
     @media (width >= 43.75rem) {
       .institutions :global(ul) {
@@ -375,7 +561,6 @@ const videos = section(robots, "reference-videos");
         gap: 28px;
       }
       .reference-list :global(em) {
-        display: inline;
         margin-top: 0;
       }
     }

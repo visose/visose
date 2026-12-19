@@ -1,17 +1,31 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageOpening from "../components/PageOpening.astro";
+import ServiceList from "../components/ServiceList.astro";
+import { pages } from "../lib/pages";
+
+const page = {
+  title: "Page not found - visose",
+  description:
+    "This page could not be found. Return to visose or find a service or project.",
+};
 ---
 
-<BaseLayout
-  title="Page not found - visose"
-  description="This page could not be found. Return to visose or find a service or project."
->
+<BaseLayout page={page}>
   <PageOpening heading="Page not found">
-    <p>The page may have moved, or the address may be incorrect.</p>
     <p>
-      <a href="/">Go to the homepage</a>, browse{" "}
-      <a href="/projects">projects</a> or <a href="/contact">contact visose</a>.
+      We couldn’t find that address. You can browse the{" "}
+      <a href="/projects#project-index">project index</a> or{" "}
+      <a href="/">return to the homepage</a>.
     </p>
   </PageOpening>
+  <section class="wrap grid gap-7 py-10 md:py-16">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2>Services</h2>
+      <a class="inline-flex min-h-11 items-center text-accent" href="/contact">
+        Discuss a project
+      </a>
+    </div>
+    <ServiceList content={pages.home} />
+  </section>
 </BaseLayout>

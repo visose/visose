@@ -1,58 +1,67 @@
 ---
-title: visose - Custom software for design and engineering
-description: Custom applications, CAD plugins and robotics software for design, architecture, engineering, construction and manufacturing.
-heading: Custom software for design and engineering
+title: Custom CAD and engineering software development - visose
+description: We build CAD applications, plugins and automation tools for engineering teams and software companies. Work directly with the developer, from prototype to release.
+heading: Custom CAD and engineering software
 action:
   label: Discuss a project
-  href: /contact
+selectedWork:
+  - project: browser-cad-with-survey-data
+    anchor: selected-coastal-engineering
+    description: Our web CAD application models how each stage of dredging and reclamation changes the seabed. Engineers can compare revisions and see how much of each material they’ll excavate, including fill placed in earlier stages.
+  - project: architectural-cad-editor
+    anchor: selected-applications
+    description: We built a standalone CAD system where direct edits to the building envelope drive procedural generation of floors and facades.
+  - project: bim-generation-for-housing-design
+    anchor: selected-plugins
+    description: A shared design engine generates both the 3D web preview and the editable Revit model from a manufacturer’s house configuration.
+  - project: robots
+    anchor: selected-robotics
+    description: Our open-source robot programming library has been used at more than 70 universities and design schools across 25 countries and territories.
+  - project: medical-brace-design-in-rhino
+    anchor: selected-medical-brace-design
+    description: A Rhino plugin fits brace templates to 3D body scans using patient measurements and prepares the geometry for manufacturing.
+  - project: software-for-robotic-furniture-production
+    anchor: selected-robotic-printing
+    description: Our software plans toolpaths on flat and curved layers, simulates material deposition and adjusts extrusion to the robot’s speed.
+  - project: cam-integration-for-six-axis-milling
+    anchor: selected-robotic-milling
+    description: Custom post-processors translate CAM toolpaths into robot programs while preserving cutter orientation and feed rate.
 ---
 
-We develop applications, CAD plugins and robotics software for design, architecture, engineering, construction and manufacturing.
+We build 3D applications and design automation tools for architecture, engineering, construction and manufacturing. You work directly with the developer from prototype to release.
 
-## Selected work {#cad-and-robotics}
+## Services {#home-services}
 
-[All projects](/projects)
+We also provide [technical assessments](/services#technical-assessment) and [ongoing support](/services#maintenance-and-support).
 
-### Architectural CAD software {#selected-applications}
+[All services](/services)
 
-A standalone CAD system combining direct solid modeling, parametric building generation and an interactive workspace for building and site design.
+### CAD applications {#applications}
 
-### Coastal engineering CAD {#selected-coastal-engineering}
+Build a web or desktop product around your own modeling methods, design rules and engineering calculations.
 
-Browser-based CAD that connects survey-derived terrain and ground models to parametric design and material quantity analysis for coastal works.
+### CAD plugins and automation {#plugins-and-integrations}
 
-### Automated BIM for modular housing {#selected-plugins}
+Bring your product into the CAD platforms your customers use, or automate design and drawing production in-house.
 
-A shared generation engine turns house configurations and component catalogs into native, editable Revit models and 3D geometry for web viewing.
+### Robotics software {#robotics-software}
 
-### Medical brace design {#selected-medical-brace-design}
-
-A Rhino plugin for fitting brace templates to body scans, refining the fitted shape and exporting it for manufacturing.
-
-### Robots {#selected-robotics}
-
-Open-source robot programming software for kinematics, simulation and controller code generation, used at more than 70 universities and design schools.
-
-### Robotic 3D printing {#selected-robotic-printing}
-
-Multi-axis printing software for flat and curved toolpaths, robot simulation and extrusion synchronized with actual robot speed.
-
-### Six-axis robotic milling {#selected-robotic-milling}
-
-Custom CAM post-processors carry cutter positions, orientations and feed rates into six-axis robot simulation and controller programs.
-
-## CAD and 3D applications {#applications}
-
-We build complete web and desktop applications for geometric modeling, interactive 3D and engineering analysis. We take new products from prototype to production and extend existing applications.
-
-## CAD plugins and integrations {#plugins-and-integrations}
-
-We build custom CAD plugins for design automation and geometry processing. We also connect CAD software to the other applications and services your team uses.
-
-## Robotics software {#robotics-software}
-
-We develop software for industrial robot programming, simulation and process control. We build standalone tools and integrate robotics with existing engineering and production systems.
+Turn CAD geometry into robot programs, simulate the entire cell and coordinate robot motion with production equipment.
 
 ## Working with visose {#working-with-visose}
 
-You work directly with the developer responsible for your software. We can work alongside your product team. At handover, you receive the source code and instructions to build and maintain it.
+**Project scope** We can deliver a complete application or join your software team to develop a specialist feature. We agree on [scope and fees](/services#fees-and-scope) before work begins.
+
+**Working software at each milestone** You review each version with your own models or data. If feasibility is uncertain, we can test the most demanding part first.
+
+**Ownership and support** You own the custom code. We hand over the source, build instructions and maintenance notes so your team can take over. We also offer [ongoing support](/services#maintenance-and-support).
+
+### More about visose {#experience}
+
+[How we work](/services#project-requirements)
+
+[About visose](/about)
+
+## Start a conversation {#start}
+
+Tell us what you’d like to build. A short outline is enough.

@@ -1,24 +1,17 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { mkdir, readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { chromium, type BrowserContext, type Page } from "playwright";
-import { AxeBuilder } from "@axe-core/playwright";
-import { repoRoot, webReleasePath } from "../../scripts/paths.ts";
+import test, { type TestContext } from "node:test";
+import type { Page } from "playwright";
+import { browserContext } from "./browser.ts";
+import { repoRoot, webReleasePath } from "../../scripts/files.ts";
+import { robotsDownloadBadge } from "../../web/src/lib/images.ts";
 
 const origin = "https://visose.com";
+const id = "G-0P4KTCKRFM";
 const storageKey = "visose.analytics";
-const output = join(repoRoot, "artifacts/playwright");
-const mime: Record<string, string> = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".svg": "image/svg+xml",
-  ".woff2": "font/woff2",
-};
 type GoogleWindow = Window & { dataLayer?: IArguments[] };
 
-async function commands(page: Page) {
+function commands(page: Page) {
   return page.evaluate(() =>
     ((window as GoogleWindow).dataLayer ?? []).map((entry) =>
       Array.from(entry),
@@ -27,336 +20,200 @@ async function commands(page: Page) {
 }
 
 async function events(page: Page) {
-  return (await commands(page)).filter((entry) => entry[0] === "event");
+  return (await commands(page)).filter(([command]) => command === "event");
 }
 
-// All requests are fulfilled or aborted. These tests cannot send inquiries or analytics.
-async function fixture(context: BrowserContext, delayTag?: Promise<void>) {
-  const state = {
-    tags: 0,
-    inquiries: 0,
-    accepted: true,
-    unexpected: [] as string[],
-  };
+// Serve the release files locally. No request can reach Google or the contact API.
+async function fixture(t: TestContext, delayTag?: Promise<void>) {
+  const context = await browserContext(t);
+  const state = { tags: 0, inquiries: 0, accepted: true };
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (
-      url.origin === "https://www.googletagmanager.com" &&
-      url.pathname === "/gtag/js"
-    ) {
+    if (url.href === robotsDownloadBadge) return route.abort();
+    if (url.href === "https://www.googletagmanager.com/gtag/js?id=" + id) {
       state.tags++;
       await delayTag;
-      await route.fulfill({
-        contentType: "text/javascript",
-        body: "/* Google tag stub: no collection. */",
-      });
-    } else if (url.origin === origin && url.pathname === "/api/contact") {
+      return route.fulfill({ contentType: "text/javascript", body: "" });
+    }
+    if (url.origin !== origin) return route.fallback();
+    if (url.pathname === "/api/contact") {
       state.inquiries++;
-      await route.fulfill({
+      return route.fulfill({
         status: state.accepted ? 202 : 503,
         json: { ok: state.accepted, simulated: false, fieldErrors: {} },
       });
-    } else if (url.origin === origin) {
-      const path = extname(url.pathname)
-        ? url.pathname
-        : `${url.pathname.replace(/\/$/, "")}/index.html`;
-      await route.fulfill({
-        body: await readFile(join(repoRoot, webReleasePath, path)),
-        contentType: mime[extname(path)] ?? "application/octet-stream",
-      });
-    } else {
-      state.unexpected.push(url.href);
-      await route.abort();
     }
+    const file = extname(url.pathname)
+      ? url.pathname
+      : join(url.pathname, "index.html");
+    return route.fulfill({ path: join(repoRoot, webReleasePath, file) });
   });
-  return state;
+  const page = await context.newPage();
+  return { state, context, page, toggle: page.getByRole("switch") };
 }
 
-test(
-  "analytics requires consent, respects withdrawal and counts only accepted inquiries",
-  { timeout: 45000 },
-  async (t) => {
-    await mkdir(output, { recursive: true });
-    const browser = await chromium.launch({ channel: "msedge" });
-    t.after(() => browser.close());
-    const context = await browser.newContext({ serviceWorkers: "block" });
-    const state = await fixture(context);
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    const notice = page.getByRole("region", { name: "Website analytics" });
+test("GA4 defaults on and honors opt-outs across tabs and visits", async (t) => {
+  const { state, context, page, toggle } = await fixture(t);
+  await page.goto(origin + "/privacy#analytics");
+  assert.equal(await toggle.isChecked(), true);
+  assert.equal(state.tags, 1);
+  assert.deepEqual(
+    (await events(page)).map(([, name]) => name),
+    ["page_view"],
+  );
+  const config = (await commands(page)).find(
+    ([command]) => command === "config",
+  );
+  assert.partialDeepStrictEqual(config?.[2], {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    send_page_view: false,
+    page_location: origin + "/privacy",
+  });
 
-    for (const width of [1440, 1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(origin);
-      await notice.waitFor({ state: "visible" });
-      assert.equal(state.tags, 0);
-      assert.equal((await context.cookies()).length, 0);
-      assert.deepEqual(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        [],
-      );
-      await page.screenshot({ path: join(output, `analytics-${width}.png`) });
-    }
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
-      await page.goto(origin);
-      await notice
-        .getByRole("button", { name: "Close analytics notice" })
-        .press("Shift+Tab");
-      assert.equal(await notice.isVisible(), false);
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.id),
-        "analytics-settings",
-      );
-      await page
-        .getByRole("link", { name: "Analytics settings" })
-        .press("Enter");
-      await page
-        .getByRole("navigation", { name: "Footer" })
-        .getByRole("link", { name: "Privacy", exact: true })
-        .press("Tab");
-      assert.equal(await notice.isVisible(), false);
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.id),
-        "analytics-settings",
-      );
-    }
-    assert.equal(
-      await page.evaluate((key) => localStorage.getItem(key), storageKey),
-      null,
-    );
-    assert.equal(state.tags, 0);
-    await page.getByRole("link", { name: "Analytics settings" }).press("Enter");
-    await page.keyboard.press("Escape");
-    assert.equal(await notice.isVisible(), false);
-    await page.getByRole("link", { name: "Analytics settings" }).press("Enter");
-    const firstTop = await page
-      .locator("h1")
-      .evaluate((element) => element.getBoundingClientRect().top + scrollY);
-    await notice.getByRole("button", { name: "Reject", exact: true }).click();
-    assert.equal(
-      await page
-        .locator("h1")
-        .evaluate((element) => element.getBoundingClientRect().top + scrollY),
-      firstTop,
-    );
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page
-        .getByRole("navigation", { name: "Footer" })
-        .scrollIntoViewIfNeeded();
-      await page.screenshot({
-        path: join(output, `analytics-footer-${width}.png`),
-      });
-    }
-    await page.reload();
-    assert.equal(await notice.isVisible(), false);
-    assert.equal(state.tags, 0);
-    await page.getByRole("link", { name: "Analytics settings" }).click();
-    await notice
-      .getByRole("button", { name: "Accept analytics", exact: true })
-      .click();
-    await page.waitForFunction(() =>
-      (window as GoogleWindow).dataLayer?.some((entry) => entry[0] === "event"),
-    );
-    assert.equal(state.tags, 1);
-    assert.equal(
-      (await events(page)).filter((entry) => entry[1] === "page_view").length,
-      1,
-    );
-    const config = (await commands(page)).find(
-      (entry) => entry[0] === "config",
-    )![2] as Record<string, unknown>;
-    assert.equal(config.allow_google_signals, false);
-    assert.equal(config.allow_ad_personalization_signals, false);
-    assert.equal(config.send_page_view, false);
-    assert.equal(config.content_group, "Consultancy");
+  const other = await context.newPage();
+  await other.goto(origin + "/projects/robots");
+  assert.partialDeepStrictEqual((await events(other))[0]?.[2], {
+    content_group: "Robots",
+  });
+  await context.addCookies([
+    { name: "_ga", value: "first", url: origin },
+    {
+      name: "_ga_" + id.slice(2),
+      value: "second",
+      domain: ".visose.com",
+      path: "/",
+    },
+    { name: "unrelated", value: "keep", url: origin },
+  ]);
+  await toggle.uncheck();
+  await other.waitForFunction(
+    (key) => Reflect.get(window, key) === true,
+    "ga-disable-" + id,
+  );
+  assert.deepEqual(
+    (await context.cookies()).map((cookie) => cookie.name),
+    ["unrelated"],
+  );
+  await other.close();
+  const before = state.tags;
+  await page.reload();
+  assert.equal(await toggle.isChecked(), false);
+  assert.deepEqual(await commands(page), []);
+  assert.equal(state.tags, before);
+  await toggle.check();
+  await page.waitForFunction(() =>
+    (window as GoogleWindow).dataLayer?.some(
+      ([command]) => command === "event",
+    ),
+  );
+  assert.equal(state.tags, before + 1);
+});
 
-    await page.goto(origin + "/projects/robots");
-    await page.waitForFunction(() =>
-      (window as GoogleWindow).dataLayer?.some((entry) => entry[0] === "event"),
-    );
-    assert.equal(await notice.isVisible(), false);
-    assert.equal(
-      ((await events(page))[0]![2] as Record<string, unknown>).content_group,
-      "Robots",
-    );
+test("only accepted inquiries count and no private data reaches GA4", async (t) => {
+  const { state, page } = await fixture(t);
+  await page.goto(
+    origin +
+      "/contact?area=Robots%20support%20or%20development&email=private%40example.com#private",
+    { referer: "https://www.google.com/search?q=private%40example.com" },
+  );
+  const submit = page.locator("#contact-form [type=submit]");
+  await submit.click();
+  assert.equal(state.inquiries, 0);
+  await page.locator("#name").fill("Private Example");
+  await page.locator("#email").fill("private@example.com");
+  await page.locator("#message").fill("Private project details.");
+  state.accepted = false;
+  await submit.click();
+  await page.locator('#form-status[data-state="error"]').waitFor();
+  assert.deepEqual(
+    (await events(page)).map(([, name]) => name),
+    ["page_view"],
+  );
 
-    await page.goto(
-      origin +
-        "/contact?area=Robots%20support%20or%20development&email=private%40example.com#private",
-      {
-        referer: "https://www.google.com/search?q=private%40example.com",
-      },
-    );
-    await page.waitForFunction(() =>
-      (window as GoogleWindow).dataLayer?.some((entry) => entry[0] === "event"),
-    );
-    const submit = page.getByRole("button", {
-      name: "Send inquiry",
-      exact: true,
-    });
-    await submit.click();
-    assert.equal(state.inquiries, 0);
-    await page.locator("#name").fill("Private Example");
-    await page.locator("#email").fill("private@example.com");
-    await page.locator("#message").fill("Private project details.");
-    state.accepted = false;
-    await submit.click();
-    await page.locator('#form-status[data-state="error"]').waitFor();
-    assert.equal(
-      (await events(page)).filter((entry) => entry[1] === "generate_lead")
-        .length,
-      0,
-    );
-    state.accepted = true;
-    await page.locator("#contact-form").evaluate((form: HTMLFormElement) => {
-      form.requestSubmit();
-      form.requestSubmit();
-    });
-    await page.locator('#form-status[data-state="success"]').waitFor();
-    assert.equal(state.inquiries, 2);
-    const leads = (await events(page)).filter(
-      (entry) => entry[1] === "generate_lead",
-    );
-    assert.equal(leads.length, 1);
-    assert.equal(
-      (leads[0]![2] as Record<string, unknown>).content_group,
-      "Robots",
-    );
-    assert.equal(
-      (leads[0]![2] as Record<string, unknown>).page_location,
-      origin + "/contact",
-    );
-    assert.equal(
-      (leads[0]![2] as Record<string, unknown>).page_referrer,
-      "https://www.google.com/",
-    );
-    assert(
-      !/Private Example|private@|private%40|Private project|#private/.test(
-        JSON.stringify(await commands(page)),
+  state.accepted = true;
+  await page.locator("#contact-form").evaluate((form: HTMLFormElement) => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await page.locator('#form-status[data-state="success"]').waitFor();
+  assert.equal(state.inquiries, 2);
+  const recorded = await events(page);
+  assert.deepEqual(
+    recorded.map(([, name]) => name),
+    ["page_view", "generate_lead"],
+  );
+  assert.partialDeepStrictEqual(recorded[1]?.[2], {
+    content_group: "Robots",
+    page_location: origin + "/contact",
+    page_referrer: "https://www.google.com/",
+  });
+  assert.doesNotMatch(
+    JSON.stringify(await commands(page)),
+    /Private Example|private@|private%40|Private project|#private/,
+  );
+});
+
+test("previous opt-outs expire and a new opt-out stops a delayed tag", async (t) => {
+  const delayed = Promise.withResolvers<void>();
+  const { state, page, toggle } = await fixture(t, delayed.promise);
+  await page.addInitScript((key) => {
+    if (!localStorage.getItem(key)) {
+      const choice = { accepted: false, expires: Date.now() + 86400000 };
+      localStorage.setItem(key, JSON.stringify(choice));
+    }
+  }, storageKey);
+  await page.goto(origin + "/privacy");
+  assert.equal(await toggle.isChecked(), false);
+  assert.equal(state.tags, 0);
+  await page.evaluate(
+    (key) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({ accepted: false, expires: Date.now() - 1000 }),
       ),
-    );
+    storageKey,
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await toggle.isChecked(), true);
+  await toggle.uncheck();
+  delayed.resolve();
+  await page.waitForLoadState();
+  assert.equal(state.tags, 1);
+  assert.deepEqual(await events(page), []);
+});
 
-    await context.addCookies([
-      { name: "_ga", value: "test", domain: "visose.com", path: "/" },
-      {
-        name: "_ga_0P4KTCKRFM",
-        value: "test",
-        domain: ".visose.com",
-        path: "/",
-      },
-    ]);
-    const otherTab = await context.newPage();
-    await otherTab.goto(origin);
-    await otherTab.getByRole("link", { name: "Analytics settings" }).click();
-    await otherTab.getByRole("button", { name: "Reject", exact: true }).click();
-    await page.waitForFunction(
-      () =>
-        (window as Window & { "ga-disable-G-0P4KTCKRFM"?: boolean })[
-          "ga-disable-G-0P4KTCKRFM"
-        ] === true,
-    );
-    assert.equal(
-      (await context.cookies()).filter((cookie) =>
-        cookie.name.startsWith("_ga"),
-      ).length,
-      0,
-    );
-    await page.getByRole("button", { name: "Send another inquiry" }).click();
-    await page.locator("#name").fill("Private Example");
-    await page.locator("#email").fill("private@example.com");
-    await page.locator("#message").fill("Private project details.");
-    await submit.click();
-    await page.locator('#form-status[data-state="success"]').waitFor();
-    assert.equal(
-      (await events(page)).filter((entry) => entry[1] === "generate_lead")
-        .length,
-      1,
-    );
-    await page.reload();
-    assert.deepEqual(await commands(page), []);
-    assert.equal(await notice.isVisible(), false);
-    assert.deepEqual(errors, []);
-    assert.deepEqual(state.unexpected, []);
-  },
-);
+test("blocked storage keeps analytics off", async (t) => {
+  const { state, page, toggle } = await fixture(t);
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new Error("Storage blocked");
+    };
+  });
+  await page.goto(origin + "/privacy");
+  await toggle.click();
+  assert.equal(await toggle.isChecked(), false);
+  assert.deepEqual(await commands(page), []);
+  assert.equal(state.tags, 0);
+});
 
-test(
-  "late tag loading and invalid or unavailable consent storage fail closed",
-  { timeout: 30000 },
-  async (t) => {
-    const browser = await chromium.launch({ channel: "msedge" });
-    t.after(() => browser.close());
-    const context = await browser.newContext({ serviceWorkers: "block" });
-    const delayed = Promise.withResolvers<void>();
-    const state = await fixture(context, delayed.promise);
-    const page = await context.newPage();
-    await page.goto(origin);
-    await page
-      .getByRole("button", { name: "Accept analytics", exact: true })
-      .click();
-    await page.getByRole("link", { name: "Analytics settings" }).click();
-    await page.getByRole("button", { name: "Reject", exact: true }).click();
-    const finished = page.waitForEvent("requestfinished", {
-      predicate: (request) => request.url().includes("googletagmanager"),
-    });
-    delayed.resolve();
-    await finished;
-    assert.equal(state.tags, 1);
-    assert.deepEqual(await events(page), []);
+test("an opt-out survives reload while storage is read-only", async (t) => {
+  const { state, page, toggle } = await fixture(t);
+  await page.goto(origin + "/privacy");
+  assert.equal(await toggle.isChecked(), true);
 
-    for (const value of [
-      "invalid",
-      JSON.stringify({ accepted: true, expires: Date.now() - 1000 }),
-    ]) {
-      await page.evaluate(
-        ({ key, value }) => localStorage.setItem(key, value),
-        { key: storageKey, value },
-      );
-      await page.reload();
-      await page
-        .getByRole("region", { name: "Website analytics" })
-        .waitFor({ state: "visible" });
-      assert.deepEqual(await commands(page), []);
-    }
-    await page.evaluate(
-      (key) =>
-        localStorage.setItem(
-          key,
-          JSON.stringify({ accepted: true, expires: Date.now() + 86400000 }),
-        ),
-      storageKey,
-    );
-    await page.reload();
-    await page.waitForFunction(() =>
-      (window as GoogleWindow).dataLayer?.some((entry) => entry[0] === "event"),
-    );
-    await page.addInitScript(() => {
-      Storage.prototype.setItem = () => {
-        throw new Error("Storage blocked");
-      };
-    });
-    await page.reload();
-    await page.waitForFunction(() =>
-      (window as GoogleWindow).dataLayer?.some((entry) => entry[0] === "event"),
-    );
-    const tagsBeforeRejection = state.tags;
-    await page.getByRole("link", { name: "Analytics settings" }).click();
-    await page.getByRole("button", { name: "Reject", exact: true }).click();
-    assert.equal(
-      await page.evaluate((key) => localStorage.getItem(key), storageKey),
-      null,
-    );
-    await page.reload();
-    assert.deepEqual(await commands(page), []);
-    await page
-      .getByRole("button", { name: "Accept analytics", exact: true })
-      .click();
-    assert.equal(await page.locator("#analytics-status").isVisible(), true);
-    assert.deepEqual(await commands(page), []);
-    assert.equal(state.tags, tagsBeforeRejection);
-    assert.deepEqual(state.unexpected, []);
-  },
-);
+  function blockWrites() {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage full", "QuotaExceededError");
+    };
+  }
+  await page.evaluate(blockWrites);
+  await toggle.uncheck();
+  await page.addInitScript(blockWrites);
+  await page.reload();
+  assert.equal(await toggle.isChecked(), false);
+  await toggle.click();
+  assert.equal(await toggle.isChecked(), false);
+  assert.deepEqual(await commands(page), []);
+  assert.equal(state.tags, 1);
+});

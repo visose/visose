@@ -1,73 +1,108 @@
 ---
+import Illustration from "../components/Illustration.astro";
+import Invitation from "../components/Invitation.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageOpening from "../components/PageOpening.astro";
-import CapabilityMap from "../components/CapabilityMap.astro";
-import { groupLinkLists, page, section } from "../lib/pages";
-const about = page("about");
-const opening = about.opening;
+import {
+  ArrowUpRight,
+  CodeXml,
+  Orbit,
+  Blocks,
+  Waypoints,
+  CloudCheck,
+} from "@lucide/astro";
+import { pages, section } from "../lib/pages";
+const about = pages.about;
 const company = section(about, "company-information");
 const background = section(about, "founder");
 const expertise = section(about, "technical-expertise");
 const openSource = section(about, "open-source-software");
 const expertiseLinks = section(about, "expertise-links");
 const capabilities = [
-  ["expertise-software", "/services"],
-  ["expertise-geometry", "/services/cad-and-3d-application-development"],
-  ["expertise-integrations", "/services/cad-plugin-development"],
-  ["expertise-robotics", "/services/robotics-software-development"],
-  ["expertise-delivery", "/services#maintenance-and-support"],
+  ["expertise-software", "/services", CodeXml],
+  ["expertise-geometry", "/services/cad-and-3d-application-development", Orbit],
+  ["expertise-integrations", "/services/cad-plugin-development", Blocks],
+  ["expertise-robotics", "/services/robotics-software-development", Waypoints],
+  ["expertise-delivery", "/services#maintenance-and-support", CloudCheck],
 ] as const;
 ---
 
-<BaseLayout title={about.title} description={about.description}>
-  <PageOpening heading={opening.heading}>
-    <Fragment set:html={groupLinkLists(opening.html)} />
+<BaseLayout page={about}>
+  <PageOpening heading={about.heading}>
+    <Fragment set:html={about.html} />
+    <Illustration slot="art" subject="about" placement="opening" />
   </PageOpening>
-  <section class="on-dark py-12 md:py-17" id={background.id}>
-    <div class="wrap relative md:grid md:grid-cols-[1fr_1.9fr] md:gap-[8%]">
-      <h2 class="mb-6 md:mb-0">{background.heading}</h2>
-      <div
-        class="prose max-w-[68ch] text-base md:text-lg"
-        set:html={background.html}
-      />
-    </div>
+  <section
+    class="wrap section-space grid gap-6 md:grid-cols-[1fr_1.9fr] md:gap-[8%]"
+    id={background.id}
+  >
+    <h2>{background.heading}</h2>
+    <div class="prose max-w-[64ch] md:text-body" set:html={background.html} />
   </section>
-  <section class="bg-silver py-10 md:py-16" id={expertise.id}>
-    <div class="wrap">
-      <div class="mb-8 md:grid md:grid-cols-[1fr_1.9fr] md:gap-[8%]">
-        <h2 class="mb-5 md:mb-0">{expertise.heading}</h2>
+  <section class="on-dark section-space" id={expertise.id}>
+    <div class="wrap grid items-start gap-7 md:grid-cols-[1fr_1.9fr] md:gap-[8%]">
+      <div class="md:sticky md:top-10">
+        <h2 class="mb-5">{expertise.heading}</h2>
         <div
-          class="prose max-w-[65ch] text-base md:text-lg"
+          class="prose max-w-[50ch] text-muted lg:text-body"
           set:html={expertise.html}
         />
+        <div
+          class="prose mt-6"
+          id={expertiseLinks.id}
+          set:html={expertiseLinks.html}
+        />
       </div>
-      <CapabilityMap
-        entries={capabilities.map(([id, href]) => ({
-          ...section(about, id),
-          href,
-        }))}
-      />
-      <div
-        class="prose mt-6 text-base"
-        id={expertiseLinks.id}
-        set:html={groupLinkLists(expertiseLinks.html)}
-      />
+      <div>
+        {capabilities.map(([id, href, Icon]) => {
+          const entry = section(about, id);
+          return (
+            <section
+              class="relative border-t border-line pt-3 pb-6 last:pb-0 md:first:-mt-2 md:first:border-0 md:first:pt-0"
+              id={id}
+            >
+              <h3 class="text-xl sm:text-[1.45rem]">
+                <a
+                  href={href}
+                  class="flex min-h-11 items-center gap-3 no-underline hover:text-sand"
+                >
+                  <Icon
+                    aria-hidden="true"
+                    class="shrink-0 text-sand"
+                    stroke-width={1.45}
+                    size={23}
+                  />
+                  {entry.heading}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    size={20}
+                    stroke-width={1.4}
+                    class="ml-auto shrink-0"
+                  />
+                </a>
+              </h3>
+              <div
+                class="prose mt-2 max-w-[60ch] text-muted sm:ml-9"
+                set:html={entry.html}
+              />
+            </section>
+          );
+        })}
+      </div>
     </div>
   </section>
-  <section class="wrap py-10 md:grid md:grid-cols-[1.45fr_1fr] md:gap-[8%] md:py-16">
+  <section class="wrap section-space md:grid md:grid-cols-[1.45fr_1fr] md:gap-[8%]">
     <div id={openSource.id}>
       <h2 class="mb-6">{openSource.heading}</h2>
-      <div
-        class="prose max-w-[65ch] text-base md:text-lg"
-        set:html={openSource.html}
-      />
+      <div class="prose max-w-[65ch] md:text-body" set:html={openSource.html} />
     </div>
     <div
-      class="mt-10 border-t border-line pt-8 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-8"
+      class="mt-9 border-t border-line pt-7 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-8"
       id={company.id}
     >
       <h2 class="mb-6 text-[25px]">{company.heading}</h2>
-      <div class="prose max-w-[55ch] text-base" set:html={company.html} />
+      <div class="prose max-w-[55ch]" set:html={company.html} />
     </div>
   </section>
+  <Invitation />
 </BaseLayout>

@@ -1,35 +1,40 @@
 ---
-title: CAD plugin development - Rhino, Grasshopper and Revit - visose
-description: Custom CAD plugins and integrations for design automation, geometry processing and data exchange on platforms such as Rhino, Grasshopper and Revit.
-heading: CAD plugin development
+title: CAD and BIM plugin development for Rhino, Grasshopper and Revit - visose
+description: Automate design and drawing production or integrate your product with CAD and BIM platforms such as Rhino, Grasshopper, Revit, Navisworks and SketchUp.
+heading: CAD plugins and integrations
+id: plugins-and-integrations
+icon: plugins
 action:
   label: Discuss a CAD integration
-  href: /contact?area=CAD%20plugin%20or%20integration
+  area: CAD plugin or integration
+selectedWork:
+  - project: bim-generation-for-housing-design
+    description: A shared engine generates native Revit elements from house configurations and a manufacturer's component catalog.
+  - project: technical-consulting-for-marine-design-software
+    description: We built shared drawing libraries, a release pipeline and a licensing portal so several teams could deliver their Rhino and Grasshopper plugins as one suite.
+  - project: cad-integrations-for-design-collaboration
+    description: Designers can publish models to a shared 3D viewer directly from Rhino, Revit and SketchUp.
+  - project: medical-brace-design-in-rhino
+    description: A Rhino plugin fits brace templates to 3D body scans and lets specialists refine the fit before manufacturing.
 ---
 
-We build plugins that extend the CAD software your team uses and integrations that connect it with other applications. We work with platforms such as Rhino, Grasshopper, Revit, Navisworks and SketchUp.
+We develop native plugins that automate design work or bring your product into the software your customers use. We work with CAD and BIM platforms including Rhino, Grasshopper, Revit, Navisworks and SketchUp.
 
-## Plugin development {#design-tools}
+## Design automation {#design-tools}
 
-We develop new plugins and adapt existing ones as your workflow or host application changes. We automate model and drawing production, build specialist editing tools and check models against your design rules.
+We turn your design rules into tools that generate geometry, produce drawings and check models against your standards. Designers can continue to edit the results with the familiar tools of their CAD application.
 
-We build integrations that exchange geometry and project information between applications and connect CAD tools to shared data sources, web services and licensing systems.
+For an existing plugin, we can extend its capabilities, adapt it to new platform versions and prepare it for distribution.
 
-## Technologies and integration {#platforms}
+## Connecting systems {#platforms}
 
-Our expertise covers geometry processing, native CAD APIs and web interfaces. We work with C#/.NET, TypeScript and React.
+An integration can bring product data, engineering calculations or collaboration tools into the model. We use native CAD APIs to read and update geometry, properties and relationships.
 
-## Selected work {#selected-work}
+For products that run on several CAD platforms, we can build a shared interface and core library in C#/.NET, TypeScript and React. Your developers can update a feature in one place while each plugin handles its platform’s model and commands.
 
-[Automated BIM for modular housing](/projects/bim-generation-for-housing-design) uses one generation engine across an automated service and interactive CAD tools to produce native, editable Revit models.
+## Planning a CAD integration? {#discuss-a-plugin}
 
-[CAD integrations for design collaboration](/projects#cad-integrations-for-design-collaboration) bring one publishing workflow into Rhino, Revit and SketchUp through their native model APIs.
-
-[Medical brace design](/projects#medical-brace-design-in-rhino) connects mesh preparation, measurement-driven fitting and local shape editing to manufacturing export in Rhino.
-
-## Discuss your project {#discuss-a-plugin}
-
-Tell us which CAD software you use and what you want to automate or connect.
+Tell us which applications you use, where the work slows down and what the plugin should produce or exchange.
 
 - [How we work](/services#project-requirements)
 - [Standalone applications](/services/cad-and-3d-application-development)

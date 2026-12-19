@@ -1,58 +1,58 @@
 ---
-title: About - visose
-description: Software development for design, architecture, engineering, construction and manufacturing. Computational geometry, CAD integrations, cloud services and robotics.
+title: About visose - Software for design and engineering
+description: Independent software consultancy for CAD, computational geometry, 3D graphics and robotics. Experience in commercial software development, architecture and research.
 heading: About visose
 ---
 
-visose develops custom software for design, architecture, engineering, construction and manufacturing.
-
-You work directly with the developer responsible for your software, from requirements through implementation.
+visose is an independent software consultancy specializing in CAD, design automation and robotics. Based in London, we work with software companies and in-house teams across architecture, engineering, construction and manufacturing.
 
 ## Background {#founder}
 
-visose is led by Vicente Soler, a software developer with 15 years of freelance and consulting experience and a background in architecture.
+Vicente Soler leads visose and works directly on client projects. He trained in architecture and has spent 15 years developing software as an independent consultant.
 
-He has also led CAD software development as CTO at H3 Space and taught computational design and robotics at UCL's Bartlett School of Architecture, where he directed the Architectural Computation MSc/MRes program.
+As CTO at H3 Space, he led the development of a standalone architectural CAD application.
 
-[Vicente Soler on LinkedIn](https://www.linkedin.com/in/visose/)
+At UCL’s Bartlett School of Architecture, he directed the Architectural Computation MSc/MRes program, co-directed the Design Computation Lab and taught computational design and robotic fabrication.
+
+[Professional profile on LinkedIn](https://www.linkedin.com/in/visose/)
 
 ## Technical expertise {#technical-expertise}
 
-Our work combines software engineering with computational geometry, computer graphics and robotics.
+We develop the algorithms behind design tools and the applications, cloud services and release systems that bring them to users.
 
 ### Software engineering {#expertise-software}
 
-We design and build web and desktop applications, backend services and APIs. We work with C#/.NET, TypeScript and React.
+Web and desktop applications, reusable libraries, backend services and APIs in C#/.NET and TypeScript, with React for web interfaces.
 
 ### Geometry and graphics {#expertise-geometry}
 
-We build software for solid and mesh modeling, parametric design and interactive 3D. We work with libraries such as Three.js for browser graphics.
+Solid and mesh modeling, parametric design, computational geometry and interactive 3D graphics, including Three.js for the browser.
 
 ### CAD integrations {#expertise-integrations}
 
-We build custom tools and integrations for platforms such as Rhino, Grasshopper, Revit, Navisworks and SketchUp.
+Native plugins, design automation and data exchange for platforms including Rhino, Grasshopper, Revit, Navisworks and SketchUp.
 
 ### Robotics {#expertise-robotics}
 
-We develop software for robot kinematics, toolpath generation, simulation and process control.
+Robot kinematics, toolpath generation, motion simulation, controller code generation and process control.
 
 ### Cloud and delivery {#expertise-delivery}
 
-We build and deploy software on cloud platforms such as AWS and Azure. We use automated testing and continuous integration to support releases.
+Cloud services on AWS and Azure, automated testing, continuous integration, deployment and release management.
 
-### Explore our work {#expertise-links}
+### Technical consulting {#expertise-links}
 
-- [Projects](/projects)
-- [Services](/services)
-- [Discuss a project](/contact)
+- [Discuss a technical assessment](/contact?area=Technical%20consulting)
 
 ## Open-source software {#open-source-software}
 
-We created and maintain [Robots](/projects/robots), an open-source robot-programming library for Rhino, Grasshopper and .NET. Originally developed at UCL, it has been used at more than 70 universities and design schools worldwide.
+We created and maintain [Robots](/projects/robots), an open-source library for industrial robot programming. Originally developed at UCL, it has been used at more than 70 universities and design schools worldwide.
 
-See its [published applications and independent extensions](/projects/robots#references).
+The same library powers the Grasshopper plugin and lets developers integrate motion simulation and controller code generation into their own .NET applications.
 
-Browse our [open-source projects on GitHub](https://github.com/visose).
+[Research, teaching and independent extensions](/projects/robots#references)
+
+[Open-source projects on GitHub](https://github.com/visose)
 
 ## Company information {#company-information}
 

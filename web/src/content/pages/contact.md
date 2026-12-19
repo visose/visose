@@ -1,10 +1,12 @@
 ---
-title: Contact - visose
-description: Discuss a software project, technical consulting or support with visose. Email info@visose.com or use the inquiry form.
-heading: Contact
+title: Discuss a software project - visose
+description: Talk directly to the developer about a CAD application, plugin, robotics project or technical assessment. Send a short outline or email info@visose.com.
+heading: Discuss a project
 ---
 
-Email [info@visose.com](mailto:info@visose.com) or use the form.
+Send a short outline of what you need. The developer who would work on your project will reply with any questions and a suggested next step.
+
+[info@visose.com](mailto:info@visose.com)
 
 ## Privacy notice {#privacy-note}
 

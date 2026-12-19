@@ -1,20 +1,25 @@
 ---
 title: Coastal engineering CAD
 format: Web CAD application
+caseStudy:
+  slug: coastal-engineering-cad
+  description: Browser-based CAD for dredging, reclamation and coastal structures. Engineers can revise a design and compare quantities by material against survey and borehole data.
 ---
 
-Engineers design dredging, reclamation and coastal works in the same model as the survey data. The web CAD application lets them edit designs in plan, section and 3D and compare the resulting excavation, fill and rock quantities.
+We built a browser-based CAD application for dredging, land reclamation and coastal structures. It combines survey and borehole data in a 3D ground model so engineers can compare excavation and fill volumes by material as they revise the design.
 
 ## Drawing and editing {#drawing-and-editing}
 
-The TypeScript application uses React and Three.js. Its editing environment includes drawing and transformation tools, snapping, measurements, numeric property editing and undo/redo. Users can save projects in the browser or exchange portable project files.
+Engineers lay out dredging and reclamation works by defining alignments, levels and slopes. They can draw and transform geometry in plan, section or 3D, using snapping, measurements and numeric controls. Parametric cross sections define the shape of a coastal structure and the thickness of each material layer.
 
-## Surveys and ground models {#survey-visualization}
+The application uses TypeScript, React and Three.js. It supports undo and redo, local project storage in the browser and portable project files for exchange.
 
-Bathymetric and topographic surveys form a geographically placed terrain model with elevation colors and contours. Borehole data describes the subsurface layers, so engineers can inspect the ground in section and calculate excavation quantities by soil type.
+## Modeling the ground {#survey-visualization}
 
-## Marine works and quantities {#marine-works-and-quantities}
+Topographic and bathymetric surveys form a single terrain model in geographic coordinates. Elevation colors and contours show the transition from land to seabed. Borehole data adds the subsurface layers, so engineers can inspect a section through the design and calculate excavation quantities by soil type.
 
-The application generates dredging and reclamation geometry from alignments, levels and slopes. Parametric cross-sections describe coastal structures and their material layers. Engineers can revise those definitions and compare the resulting 3D designs by volumes of excavation, fill and individual rock layers.
+## Calculating quantities across construction stages {#marine-works-and-quantities}
 
-Each cut or fill starts from the terrain left by the preceding operation. If a later excavation removes previously placed fill, the application tracks that volume separately from excavation of the original ground.
+Each cut or fill starts from the terrain left by the preceding operation. If a later excavation removes previously placed fill, the application accounts for it separately from the original ground.
+
+Changing a slope, alignment or cross section updates the 3D design and the quantities. Engineers can compare alternatives by excavation, fill and the volume of rock in each layer.

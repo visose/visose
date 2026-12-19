@@ -1,0 +1,63 @@
+---
+import { Image } from "astro:assets";
+import {
+  illustrationQuality,
+  previewWidths,
+  displayWidths,
+} from "../lib/images";
+
+const images = import.meta.glob<ImageMetadata>("./*.webp", {
+  base: "../illustrations",
+  eager: true,
+  import: "default",
+});
+
+// Give fine linework extra samples on standard-density screens. High-density
+// screens already request larger sources for the same layout width.
+const sizes = {
+  hero: "(width < 43.75rem) min(89vw, 28rem), min(44vw, 40rem)",
+  opening: "(width < 48rem) min(84vw, 30rem), min(43.4vw, 40.5rem)",
+  contact: "auto, min(32vw, 30rem)",
+  feature: "auto, (width < 56.25rem) min(88vw, 40rem), min(41vw, 40rem)",
+  service: "auto, (width < 37.5rem) min(88vw, 23rem), min(33vw, 30rem)",
+  project:
+    "(width < 56.25rem) and (resolution < 1.5dppx) 43vw, (width < 56.25rem) 33vw, (resolution < 1.5dppx) min(28vw, 24rem), min(20.5vw, 17.25rem)",
+  thumbnail: "(resolution < 1.5dppx) min(40vw, 15rem), min(28vw, 11rem)",
+};
+
+interface Props {
+  subject: string;
+  placement?: keyof typeof sizes;
+  alt?: string;
+  class?: string;
+  hidden?: boolean;
+}
+const {
+  subject,
+  placement = "feature",
+  alt = "",
+  class: className,
+  ...attributes
+} = Astro.props;
+const blueInk = images[`./${subject}-blue.webp`];
+const src = blueInk ?? images[`./${subject}.webp`];
+if (!src) throw new Error(`Missing illustration for ${subject}`);
+const priority = placement === "hero" || placement === "opening";
+const small = placement === "thumbnail" || placement === "project";
+---
+
+<Image
+  {...attributes}
+  {src}
+  {alt}
+  width={small ? 306 : 672}
+  widths={small ? previewWidths : displayWidths}
+  sizes={sizes[placement]}
+  quality={illustrationQuality}
+  priority={priority}
+  class:list={[
+    "block w-full object-contain",
+    { "filter-[url(#blue-ink)]": blueInk },
+    className,
+  ]}
+/>

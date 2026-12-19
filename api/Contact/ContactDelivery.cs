@@ -1,33 +1,28 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Net.Mail;
 using Azure.Core;
-using Microsoft.Extensions.Configuration;
 
 namespace Visose.Api.Contact;
 
 public record ContactSettings(string Sender, string Recipient, string[] AllowedOrigins)
 {
-    public static ContactSettings Load(IConfiguration configuration)
+    public static ContactSettings Parse(string sender, string recipient, string allowedOrigins)
     {
-        string Required(string key)
-        {
-            return configuration[$"Contact:{key}"] is { Length: > 0 } value
-            ? value : throw new InvalidOperationException($"Missing Contact:{key}.");
-        }
+        var origins = allowedOrigins.Split(',', StringSplitOptions.TrimEntries);
 
-        var sender = Required("SenderMailbox");
-        var recipient = Required("RecipientMailbox");
-        var origins = Required("AllowedOrigins").Split(',', StringSplitOptions.TrimEntries);
-        if (new[] { sender, recipient }.Any(value => !System.Net.Mail.MailAddress.TryCreate(value, out var address) || address.Address != value) ||
-            origins.Any(value => !Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
-                uri.IsLoopback || uri.AbsolutePath != "/" || uri.Query.Length > 0 || uri.Fragment.Length > 0 || uri.UserInfo.Length > 0 ||
-                value != uri.GetLeftPart(UriPartial.Authority)))
-        {
+        if (!IsMailbox(sender) || !IsMailbox(recipient) || !origins.All(IsOrigin))
             throw new InvalidOperationException("Contact settings require valid mailboxes and exact HTTPS origins without trailing slashes.");
-        }
 
         return new(sender, recipient, origins);
     }
+
+    static bool IsMailbox(string value) =>
+        MailAddress.TryCreate(value, out var address) && address.Address == value;
+
+    static bool IsOrigin(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+        !uri.IsLoopback && uri.UserInfo.Length == 0 && value == uri.GetLeftPart(UriPartial.Authority);
 }
 
 public class ContactDelivery(HttpClient client, TokenCredential credential, ContactSettings settings)
@@ -47,7 +42,7 @@ public class ContactDelivery(HttpClient client, TokenCredential credential, Cont
                 body = new
                 {
                     contentType = "Text",
-                    content = string.Join("\n\n", ContactContract.Current.Fields.Values
+                    content = string.Join("\n\n", ContactContract.Current.Form
                         .Where(field => !string.IsNullOrWhiteSpace(fields.GetValueOrDefault(field.Name)))
                         .Select(field => $"{field.Label}:\n{fields[field.Name]}")),
                 },

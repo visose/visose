@@ -22,19 +22,9 @@ dotnet_style_prefer_collection_expression = when_types_exactly_match:warning
 dotnet_separate_import_directive_groups = false:warning
 dotnet_style_allow_multiple_blank_lines_experimental = false:warning
 
-dotnet_diagnostic.SYSLIB1045.severity = silent
-dotnet_diagnostic.CA1051.severity = silent
 dotnet_diagnostic.CA1852.severity = silent
-dotnet_diagnostic.CA2201.severity = silent
 dotnet_diagnostic.IDE0008.severity = silent
-dotnet_diagnostic.IDE0010.severity = silent
 dotnet_diagnostic.IDE0022.severity = silent
 dotnet_diagnostic.IDE0040.severity = silent
 dotnet_diagnostic.IDE0046.severity = silent
-dotnet_diagnostic.IDE0048.severity = silent
-
 dotnet_diagnostic.CS1591.severity = silent
-dotnet_diagnostic.IDE0021.severity = silent
-dotnet_diagnostic.IDE0023.severity = silent
-dotnet_diagnostic.CA1708.severity = silent
-dotnet_diagnostic.CS8620.severity = none

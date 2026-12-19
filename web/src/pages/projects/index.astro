@@ -1,57 +1,43 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageOpening from "../../components/PageOpening.astro";
-import type { AstroComponentFactory } from "astro/runtime/server/index.js";
+import ProjectEntry from "../../components/ProjectEntry.astro";
 import { ArrowUp, ArrowUpRight, Plus } from "@lucide/astro";
-import { createHash } from "node:crypto";
-import { groupLinkLists, projectGroups as groups, page } from "../../lib/pages";
-
-const diagrams = import.meta.glob<AstroComponentFactory>(
-  "../../components/project-diagrams/*.astro",
-  { eager: true, import: "default" },
-);
-const projects = page("projects");
-const opening = projects.opening;
-function wordCount(html: string) {
-  return html.replace(/<[^>]+>/g, " ").match(/\S+/g)?.length ?? 0;
-}
-const initializeIndex = `{
-  const open = location.hash === "#project-index";
-  document.getElementById("project-index-panel").hidden = !open;
-  document.querySelector(".index-toggle").setAttribute("aria-expanded", String(open));
-}`;
-Astro.csp?.insertScriptHash(
-  `sha256-${createHash("sha256").update(initializeIndex).digest("base64")}`,
-);
+import { pages } from "../../lib/pages";
+const { projects } = pages;
+const { groups } = projects;
 ---
 
-<BaseLayout title={projects.title} description={projects.description}>
-  <PageOpening heading={opening.heading}>
-    <Fragment set:html={groupLinkLists(opening.html)} />
+<BaseLayout page={projects}>
+  <PageOpening heading={projects.heading}>
+    <Fragment set:html={projects.html} />
   </PageOpening>
-  <div class="projects-page bg-paper pb-6 sm:pb-12" id="project-index">
-    <div class="sticky top-0 z-6 border-b border-line-strong bg-panel">
-      <div class="wrap flex items-center justify-between gap-4 py-2 lg:gap-6">
+  <div class="projects-page pb-6 sm:pb-12" id="project-index">
+    <div class="on-dark sticky top-0 z-6 bg-graphite">
+      <div class="wrap flex items-center justify-between gap-2 py-1.5 lg:gap-5 lg:py-2">
         <nav
-          class="hidden items-center gap-4 sm:flex md:gap-6 lg:gap-8"
+          class="categories flex items-center gap-3 min-[25rem]:gap-5 sm:gap-8"
           aria-label="Project categories"
         >
           {groups.map((group) => (
             <a
-              class="flex min-h-11 items-center py-2 text-caption leading-[1.35] no-underline hover:underline lg:text-base"
+              class="relative flex min-h-11 items-center py-2 text-sm leading-[1.35] no-underline hover:text-sand focus-visible:text-sand sm:text-caption min-[65rem]:text-base"
               href={`#${group.id}`}
             >
-              {group.heading}
+              <span class="lg:hidden">{group.shortHeading}</span>
+              <span class="hidden lg:inline">{group.heading}</span>
             </a>
           ))}
         </nav>
         <button
-          class="index-toggle group invisible inline-flex min-h-11 flex-none items-center gap-2 border border-line-strong bg-paper px-3.5 py-2 text-caption font-medium hover:border-muted aria-expanded:border-graphite aria-expanded:bg-graphite aria-expanded:text-paper lg:text-base"
+          class="index-toggle group invisible flex min-h-11 flex-none items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-sm font-medium underline-offset-4 hover:text-sand aria-expanded:text-sand aria-expanded:underline sm:gap-2 sm:text-base"
           type="button"
+          aria-label="Project index"
           aria-expanded="false"
           aria-controls="project-index-panel"
         >
-          Project index{" "}
+          <span class="hidden min-[26rem]:inline">Project index</span>
+          <span class="min-[26rem]:hidden">Index</span>
           <Plus
             class="flex-none transition-transform duration-220 group-aria-expanded:rotate-45"
             size={16}
@@ -62,7 +48,7 @@ Astro.csp?.insertScriptHash(
     </div>
     <nav
       id="project-index-panel"
-      class="bg-silver/70"
+      class="border-b border-line bg-silver"
       aria-label="Project index"
     >
       <div class="wrap grid grid-cols-1 gap-5 py-4 sm:grid-cols-3 sm:gap-6 sm:py-6 lg:gap-10">
@@ -78,13 +64,27 @@ Astro.csp?.insertScriptHash(
             </h2>
             <ul class="m-0 list-none p-0">
               {group.projects.map((entry) => (
-                <li>
+                <li class="flex items-center justify-between gap-2">
                   <a
-                    class="flex min-h-11 items-center py-2 text-caption leading-[1.4] text-muted no-underline hover:text-ink hover:underline"
+                    class="flex min-h-11 grow items-center py-2 text-caption leading-[1.4] text-muted no-underline hover:text-ink hover:underline"
                     href={`#${entry.id}`}
                   >
                     {entry.heading}
                   </a>
+                  {entry.caseStudy && (
+                    <a
+                      class="flex min-h-11 shrink-0 items-center justify-end gap-1 text-sm text-accent no-underline hover:underline sm:max-[68rem]:w-9"
+                      href={entry.href}
+                    >
+                      <span class="sm:max-[68rem]:sr-only">Case study</span>
+                      <span class="sr-only">: {entry.heading}</span>
+                      <ArrowUpRight
+                        size={16}
+                        stroke-width={1.5}
+                        aria-hidden="true"
+                      />
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -92,190 +92,91 @@ Astro.csp?.insertScriptHash(
         ))}
       </div>
     </nav>
-    <script is:inline set:html={initializeIndex} />
     <div class="wrap">
-      {groups.map((group) => (
-        <section class="mt-10 sm:mt-14" aria-labelledby={group.id}>
-          <header class="flex items-center gap-5 after:min-w-5 after:grow after:border-t after:border-line-strong sm:gap-7">
-            <h2
-              class="min-w-0 scroll-mt-(--project-offset) text-[1.5rem] text-pretty focus:outline-none sm:text-[1.6875rem]"
-              id={group.id}
-              tabindex="-1"
-            >
-              {group.heading}
-            </h2>
-          </header>
-          <div>
-            {group.projects.map((entry) => {
-              const Diagram =
-                diagrams[`../../components/project-diagrams/${entry.id}.astro`];
-              if (Boolean(entry.diagram) !== Boolean(Diagram))
-                throw new Error(
-                  `${entry.id}: diagram content and component must both exist`,
-                );
-              const detailWords = entry.details.reduce(
-                (total, section) => total + wordCount(section.html),
-                0,
-              );
-              const study = entry.caseStudy;
-              const expandDetails =
-                !study &&
-                (!!entry.diagram || detailWords > wordCount(entry.html));
-              return (
-                <article
-                  id={entry.id}
-                  class="project-case scroll-mt-(--project-offset) py-6 focus:outline-none sm:py-7 lg:grid lg:grid-cols-[34%_1fr] lg:gap-x-[8%]"
-                  tabindex="-1"
-                >
-                  <header class="mb-3.5 lg:mb-0">
-                    <h3 class="text-[23px] leading-[1.25] text-pretty sm:text-[25px]">
-                      {entry.heading}
-                    </h3>
-                    <p class="mt-1.5 text-sm leading-[1.5] text-muted">
-                      {entry.format}
-                    </p>
-                  </header>
-                  <div class="min-w-0">
-                    <div class="prose max-w-[65ch] text-base sm:text-body">
-                      <Fragment set:html={entry.html} />
-                      {!study &&
-                        !expandDetails &&
-                        entry.details.map((section) => (
-                          <div
-                            id={section.id}
-                            class="mt-5 scroll-mt-(--project-offset) focus:outline-none"
-                            tabindex="-1"
-                            set:html={section.html}
-                          />
-                        ))}
-                    </div>
-                    {study && (
-                      <p class="mt-2">
-                        <a
-                          class="group inline-flex min-h-11 items-center gap-2 text-base"
-                          href={study.route}
-                        >
-                          Read case study
-                          <span class="sr-only">: {entry.heading}</span>
-                          <ArrowUpRight
-                            class="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5"
-                            size={16}
-                            stroke-width={1.4}
-                            aria-hidden="true"
-                          />
-                        </a>
-                        {entry.details.map((section) => (
-                          <a
-                            id={section.id}
-                            data-case-section
-                            class="hidden scroll-mt-(--project-offset) text-base target:block"
-                            href={`${study.route}#${section.id}`}
-                          >
-                            {section.heading}
-                          </a>
-                        ))}
-                      </p>
-                    )}
-                  </div>
-                  {expandDetails && (
-                    <details class="project-details group col-span-full mt-3 min-w-0">
-                      <summary class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 py-2 text-base underline-offset-5 hover:underline group-open:underline lg:ml-[42%]">
-                        <span>
-                          Details<span class="sr-only">: {entry.heading}</span>
-                        </span>
-                        <Plus
-                          class="transition-transform duration-220 group-open:rotate-45"
-                          size={16}
-                          aria-hidden="true"
-                        />
-                      </summary>
-                      <div class="mt-2 min-w-0 border-t border-line py-5 sm:py-6">
-                        {entry.diagram && Diagram && (
-                          <div class="min-w-0">
-                            <Diagram diagram={entry.diagram} />
-                          </div>
-                        )}
-                        {entry.details.length > 0 && (
-                          <div
-                            class:list={[
-                              "grid gap-7 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8",
-                              { "mt-8": !!entry.diagram },
-                            ]}
-                          >
-                            {entry.details.map((section) => (
-                              <section
-                                id={section.id}
-                                class="project-section scroll-mt-(--project-offset) focus:outline-none"
-                                tabindex="-1"
-                              >
-                                <h4 class="mb-3 text-[20px] leading-[1.3] sm:text-[21px]">
-                                  {section.heading}
-                                </h4>
-                                <div
-                                  class="prose max-w-[66ch] text-base"
-                                  set:html={section.html}
-                                />
-                              </section>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-          <div class="flex flex-wrap justify-between gap-x-7 gap-y-2 border-t border-line py-4">
-            <a
-              class="inline-flex min-h-11 items-center gap-3 text-base"
-              href="#project-index"
-            >
-              Project index <ArrowUp size={16} aria-hidden="true" />
-            </a>
-            <a
-              class="inline-flex min-h-11 items-center gap-3 text-base"
-              href="/contact"
-            >
-              Discuss a project <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          </div>
-        </section>
-      ))}
+      {groups.map((group) => {
+        const { service } = group;
+        const { action } = service;
+        return (
+          <section
+            data-category
+            class="mt-10 sm:mt-14 lg:mt-16"
+            aria-labelledby={group.id}
+          >
+            <header class="flex items-center justify-between gap-3 pb-5 sm:gap-4 sm:pb-6">
+              <h2
+                class="focus:outline-none max-sm:text-[1.625rem]"
+                id={group.id}
+                tabindex="-1"
+              >
+                {group.heading}
+              </h2>
+              <a
+                class="flex min-h-11 shrink-0 items-center gap-1.5 text-sm text-accent sm:gap-2 sm:text-base"
+                href={service.route}
+              >
+                <span class="max-[22.5rem]:capitalize">
+                  <span class="max-[22.5rem]:sr-only">View </span>service
+                </span>
+                <span class="sr-only">{": " + service.heading}</span>
+                <ArrowUpRight size={17} stroke-width={1.5} aria-hidden="true" />
+              </a>
+            </header>
+            {group.projects.map((entry) => (
+              <ProjectEntry entry={entry} />
+            ))}
+            <div class="flex flex-wrap justify-between gap-x-7 gap-y-2 border-t border-line py-4">
+              <a
+                id={`index-from-${group.id}`}
+                class="flex min-h-11 items-center gap-3"
+                href="#project-index"
+              >
+                Project index <ArrowUp size={16} aria-hidden="true" />
+              </a>
+              <a class="flex min-h-11 items-center gap-3" href={action.href}>
+                {action.label} <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+        );
+      })}
     </div>
   </div>
 </BaseLayout>
 <style>
   @layer components {
+    /* A direct link to the index must open it even before the script runs. */
+    @media (scripting: enabled) {
+      .projects-page:not(:target):has(.index-toggle.invisible)
+        #project-index-panel {
+        display: none;
+      }
+    }
+    .categories a[aria-current] {
+      color: var(--color-sand);
+    }
+    .categories a::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -0.375rem;
+      height: 2px;
+      background: var(--color-sand);
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+    .categories a:is(:hover, :focus-visible, [aria-current])::after {
+      opacity: 1;
+    }
     .projects-page {
       --project-offset: 80px;
       overflow-anchor: none;
     }
-    .project-case {
-      min-width: 0;
-      border-top: 1px solid var(--color-line);
-    }
-    .project-case:first-child {
-      border-top: 0;
+    .projects-page :global(:is(a, summary, [tabindex])) {
+      scroll-margin-top: var(--project-offset);
     }
     @media (width >= 56.25rem) {
-      .project-section:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
+      .categories a::after {
+        bottom: -0.5rem;
       }
-    }
-    .project-case .prose :global(.prose-action a) {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      margin-top: 12px;
-      font-weight: 600;
-    }
-    @media (width >= 37.5rem) {
-      .projects-page {
-        --project-offset: 104px;
-      }
-    }
-    @media (width >= 56.25rem) {
       .projects-page {
         --project-offset: 88px;
       }
@@ -286,58 +187,80 @@ Astro.csp?.insertScriptHash(
   const projects = document.querySelector<HTMLElement>(".projects-page")!;
   const index = document.querySelector<HTMLElement>("#project-index-panel")!;
   const toggle = document.querySelector<HTMLButtonElement>(".index-toggle")!;
-  function setIndexOpen(open: boolean, animate = true) {
+  const categories = projects.querySelectorAll(".categories a");
+  const groups = [...projects.querySelectorAll("[data-category]")];
+  const articles = projects.querySelectorAll("article");
+  let current: Element | undefined;
+  function trackGroup() {
+    const visible = index.hidden
+      ? groups.findIndex((group) => group.getBoundingClientRect().bottom > 120)
+      : -1;
+    const active = categories[visible];
+    if (active === current) return;
+    current?.removeAttribute("aria-current");
+    current = active;
+    current?.setAttribute("aria-current", "location");
+  }
+  window.addEventListener("scroll", trackGroup, { passive: true });
+  window.addEventListener("resize", trackGroup);
+  function setIndexOpen(open: boolean) {
     if (!open && index.contains(document.activeElement))
       toggle.focus({ preventScroll: true });
     index.hidden = !open;
-    index.inert = !open;
     toggle.setAttribute("aria-expanded", String(open));
-    if (!animate)
-      index.getAnimations().forEach((animation) => animation.finish());
+    trackGroup();
   }
   toggle.classList.remove("invisible");
-  setIndexOpen(location.hash === "#project-index", false);
-  index.classList.add("disclosure-panel");
-  let returnTo: { top: number; focus: HTMLElement } | undefined;
-  function openIndex(trigger: HTMLElement) {
-    const readingLine =
-      Math.max(
-        toggle.getBoundingClientRect().bottom,
-        parseFloat(
-          getComputedStyle(projects).getPropertyValue("--project-offset"),
-        ),
-      ) + 1;
-    const article = Array.from(
-      projects.querySelectorAll<HTMLElement>("article"),
-    ).find((entry) => {
-      const bounds = entry.getBoundingClientRect();
-      return bounds.top <= readingLine && bounds.bottom > readingLine;
-    });
-    returnTo = {
-      top: scrollY,
-      focus: trigger === toggle ? (article ?? toggle) : trigger,
-    };
-    setIndexOpen(true);
-    projects.scrollIntoView({ block: "start" });
-  }
-  function dismissIndex() {
-    setIndexOpen(false, false);
-    if (returnTo) {
-      window.scrollTo({ top: returnTo.top, behavior: "instant" });
-      returnTo.focus.focus({ preventScroll: true });
-      returnTo = undefined;
-    } else {
-      if (location.hash === "#project-index")
-        history.replaceState(
-          history.state,
-          "",
-          location.pathname + location.search,
-        );
-      toggle.focus({ preventScroll: true });
+  setIndexOpen(location.hash === "#project-index");
+  // Anchor to a project, since the rows above it can change height.
+  function readingPosition(trigger?: HTMLElement) {
+    if (trigger)
+      return { id: trigger.id, top: trigger.getBoundingClientRect().top };
+    const offset =
+      getComputedStyle(projects).getPropertyValue("--project-offset");
+    const line =
+      Math.max(toggle.getBoundingClientRect().bottom, parseFloat(offset)) + 1;
+    for (const article of articles) {
+      const { top, bottom } = article.getBoundingClientRect();
+      if (top <= line && bottom > line) return { id: article.id, top };
     }
+    return { id: projects.id, top: projects.getBoundingClientRect().top };
+  }
+  let returnTo: ReturnType<typeof readingPosition> | undefined;
+  function openIndex(trigger?: HTMLElement) {
+    returnTo = readingPosition(trigger);
+    setIndexOpen(true);
+    toggle.focus({ preventScroll: true });
+    // Position the index once the panel and the new focus target are in place.
+    requestAnimationFrame(() => {
+      if (!index.hidden)
+        projects.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
+  function dismissIndex(position = returnTo) {
+    returnTo = undefined;
+    setIndexOpen(false);
+    if (!position) {
+      if (location.hash === "#project-index") {
+        const url = location.pathname + location.search;
+        history.replaceState(history.state, "", url);
+      }
+      toggle.focus({ preventScroll: true });
+      return;
+    }
+    const anchor = document.getElementById(position.id) ?? projects;
+    const focus = anchor === projects ? toggle : anchor;
+    focus.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (index.hidden)
+        window.scrollBy({
+          top: anchor.getBoundingClientRect().top - position.top,
+          behavior: "instant",
+        });
+    });
   }
   toggle.addEventListener("click", () => {
-    if (index.hidden) openIndex(toggle);
+    if (index.hidden) openIndex();
     else dismissIndex();
   });
   projects.addEventListener("keydown", (event) => {
@@ -346,10 +269,16 @@ Astro.csp?.insertScriptHash(
       dismissIndex();
     }
   });
-  function jumpToProject(behavior: ScrollBehavior = "auto") {
+  function projectTarget(hash: string) {
+    const target = document.getElementById(hash.slice(1));
+    return target && projects.contains(target) ? target : null;
+  }
+  function jumpToProject(
+    target = projectTarget(location.hash),
+    behavior: ScrollBehavior = "instant",
+  ) {
     returnTo = undefined;
-    const target = document.getElementById(location.hash.slice(1));
-    if (!target || !projects.contains(target)) return;
+    if (!target) return;
     if (
       target instanceof HTMLAnchorElement &&
       target.hasAttribute("data-case-section")
@@ -357,48 +286,50 @@ Astro.csp?.insertScriptHash(
       location.replace(target.href);
       return;
     }
-    const details =
-      target.closest("details") ??
-      (target.classList.contains("project-case")
-        ? target.querySelector("details")
-        : null);
-    if (details) {
-      details.open = true;
-      details
-        .getAnimations({ subtree: true })
-        .forEach((animation) => animation.finish());
-    }
+    const isProject = target.classList.contains("project-case");
+    const details = isProject
+      ? target.querySelector("details")
+      : target.closest("details");
+    if (details) details.open = true;
     const openingIndex = target === projects;
     const focusTarget = openingIndex
       ? toggle
-      : target.classList.contains("project-case") && details
+      : isProject && details
         ? details.querySelector<HTMLElement>("summary")!
         : target;
     focusTarget.focus({ preventScroll: true });
-    setIndexOpen(openingIndex, false);
+    setIndexOpen(openingIndex);
     requestAnimationFrame(() =>
       target.scrollIntoView({ block: "start", behavior }),
     );
   }
-  window.addEventListener("hashchange", () => jumpToProject());
+  window.addEventListener("hashchange", () => {
+    const position = history.state?.projectPosition;
+    if (position) dismissIndex(position);
+    else jumpToProject();
+  });
   projects.addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
-    const link =
-      event.target instanceof Element
-        ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
-        : null;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
     if (!link) return;
-    const target = document.getElementById(link.hash.slice(1));
-    if (!target || !projects.contains(target)) return;
+    const target = projectTarget(link.hash);
+    if (!target) return;
     event.preventDefault();
     if (target === projects) {
       openIndex(link);
-      toggle.focus({ preventScroll: true });
       return;
     }
-    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
-    jumpToProject();
+    if (location.hash !== link.hash) {
+      // Back should return to the reader's place, not the open index's scroll position.
+      const projectPosition =
+        returnTo ?? (index.hidden ? readingPosition() : undefined);
+      if (projectPosition)
+        history.replaceState({ ...history.state, projectPosition }, "");
+      history.pushState(null, "", link.hash);
+    }
+    jumpToProject(target, "auto");
   });
-  if (location.hash) jumpToProject("instant");
+  if (location.hash) jumpToProject();
 </script>

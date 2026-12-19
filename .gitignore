@@ -1,4 +1,6 @@
 /artifacts/
 node_modules/
-.astro/
-.env*
+/web/.astro/
+.env
+.env.*
+/api/local.settings.json

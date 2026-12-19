@@ -1,259 +1,218 @@
 ---
+import { ArrowRight, Plus } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ActionLink from "../components/ActionLink.astro";
-import PlanarField from "../components/PlanarField.astro";
-import { ArrowRight, ArrowUpRight, Minus, Plus } from "@lucide/astro";
-import { page, projectGroups, section } from "../lib/pages";
+import ServiceList from "../components/ServiceList.astro";
+import WorkLink from "../components/WorkLink.astro";
+import Invitation from "../components/Invitation.astro";
+import Illustration from "../components/Illustration.astro";
+import { pages, section } from "../lib/pages";
 
-const home = page("home");
-const opening = home.opening;
-const action = opening.action;
-if (!action) throw new Error("Home needs a primary action.");
-
-const services = [
-  ["applications", "/services/cad-and-3d-application-development"],
-  ["plugins-and-integrations", "/services/cad-plugin-development"],
-  ["robotics-software", "/services/robotics-software-development"],
-] as const;
-const more = section(home, "cad-and-robotics");
-const featured = section(home, "selected-robotics");
-const starting = section(home, "working-with-visose");
-const selectedWork = [
-  [
-    "cad-and-3d-applications",
-    [
-      ["selected-applications", "/projects/architectural-cad-editor"],
-      [
-        "selected-coastal-engineering",
-        "/projects#browser-cad-with-survey-data",
-      ],
-    ],
-  ],
-  [
-    "plugins-and-data-processing",
-    [
-      ["selected-plugins", "/projects/bim-generation-for-housing-design"],
-      [
-        "selected-medical-brace-design",
-        "/projects#medical-brace-design-in-rhino",
-      ],
-    ],
-  ],
-  [
-    "robotics-and-fabrication",
-    [
-      [
-        "selected-robotic-printing",
-        "/projects#software-for-robotic-furniture-production",
-      ],
-      [
-        "selected-robotic-milling",
-        "/projects#cam-integration-for-six-axis-milling",
-      ],
-    ],
-  ],
-] as const;
+const home = pages.home;
+const { action, selectedWork } = home;
+const { workLabels } = pages.projects;
+const services = section(home, "home-services");
+const [feature, ...examples] = selectedWork;
+if (!feature?.project.caseStudy)
+  throw new Error("The featured project needs a case study.");
+const engagement = section(home, "working-with-visose");
+const links = section(home, "experience");
+const visibleWork = examples.slice(0, 3);
+const otherWork = examples.slice(3);
 ---
 
-<BaseLayout title={home.title} description={home.description} home>
-  <section class="page-opening" aria-labelledby="home-title">
-    <PlanarField />
-    <div class="wrap grid gap-5 py-9 sm:gap-9 sm:py-14 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-16 xl:gap-16 xl:py-18">
-      <h1
-        id="home-title"
-        class="min-w-0 max-w-[17ch] text-pretty max-[22rem]:text-[2.125rem] lg:text-[clamp(3rem,4.7vw,4.25rem)] lg:text-balance"
-      >
-        {opening.heading}
-      </h1>
-      <div class="min-w-0 border-t border-line-strong pt-4 lg:border-t-0 lg:pt-0">
-        <div
-          class="prose max-w-[42ch] text-lg text-pretty text-muted lg:[&_p]:text-balance xl:text-xl"
-          set:html={opening.html}
-        />
-        <div class="mt-5 flex sm:mt-6">
-          <ActionLink href={action.href}>{action.label}</ActionLink>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap py-9 sm:py-13 lg:py-15" aria-labelledby="home-services">
-    <h2 class="mb-4 sm:mb-6" id="home-services">
-      {page("services").opening.heading}
-    </h2>
-    <div class="border-t border-line-strong">
-      {services.map(([id, href]) => {
-        const entry = section(home, id);
-        return (
-          <section aria-labelledby={id} class="border-b border-line-strong">
-            <a
-              class="service-link group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 gap-y-1.5 py-4 no-underline sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)_auto] lg:gap-x-10"
-              href={href}
-              aria-labelledby={id}
-            >
-              <h3
-                class="col-start-1 row-start-1 text-[22px] leading-[1.2] text-pretty sm:text-[25px]"
-                id={id}
-              >
-                {entry.heading}
-              </h3>
-              <div
-                class="prose col-span-full row-start-2 max-w-[65ch] text-base text-muted lg:col-[2/3] lg:row-start-1"
-                set:html={entry.html}
-              />
-              <ArrowRight
-                class="col-start-2 row-start-1 mt-1 text-muted transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1 lg:col-start-3"
-                size={21}
-                stroke-width={1.5}
-                aria-hidden="true"
-              />
-            </a>
-          </section>
-        );
-      })}
-    </div>
-  </section>
-
+<BaseLayout page={home}>
   <section
-    class="border-y border-line bg-silver py-9 sm:py-13 lg:py-16"
-    aria-labelledby={more.id}
+    class="hero on-dark relative isolate overflow-clip bg-graphite"
+    aria-labelledby="home-title"
   >
-    <div class="wrap grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:gap-12 xl:gap-16">
-      <div>
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 id={more.id}>{more.heading}</h2>
-          <div
-            class="prose text-base [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
-            set:html={more.html}
-          />
-        </div>
-        <a
-          class="group mt-3 block border-t border-line-strong pt-4 no-underline sm:mt-5"
-          href="/projects/robots"
-          aria-labelledby={featured.id}
-        >
-          <h3 class="mb-2 flex items-center gap-2.5 text-2xl" id={featured.id}>
-            <img
-              src="/brand/robots.svg"
-              width="28"
-              height="28"
-              alt=""
-              class="size-7 shrink-0"
-            />
-            <span class="decoration-1 underline-offset-5 group-hover:underline group-focus-visible:underline">
-              {featured.heading}
-            </span>
-            <ArrowUpRight
-              class="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              size={18}
-              stroke-width={1.5}
-              aria-hidden="true"
-            />
-          </h3>
-          <div
-            class="prose max-w-[46ch] text-base text-muted"
-            set:html={featured.html}
-          />
-        </a>
+    <Illustration subject="home" placement="hero" />
+    <div class="wrap">
+      <h1 id="home-title">{home.heading}</h1>
+      <div
+        class="hero-copy prose mt-5 text-panel sm:mt-6"
+        set:html={home.html}
+      />
+      <ActionLink class="mt-7 lg:mt-9" light href={action.href}>
+        {action.label}
+      </ActionLink>
+    </div>
+  </section>
+  <section
+    class="wrap py-8 lg:pt-11 lg:pb-6"
+    id="specialties"
+    aria-labelledby={services.id}
+  >
+    <h2 id={services.id} class="sr-only">
+      {services.heading}
+    </h2>
+    <ServiceList content={home} />
+    <div
+      class="service-links mt-6 flex flex-wrap items-center justify-between gap-x-7 border-t border-line pt-4 lg:mt-9"
+      set:html={services.html}
+    />
+  </section>
+  <section class="selected-work" aria-labelledby="cad-and-robotics">
+    <div class="wrap section-space">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 lg:mb-8">
+        <h2 id="cad-and-robotics">{workLabels.heading}</h2>
+        <p class="prose prose-action">
+          <a href={pages.projects.route}>{workLabels.all}</a>
+        </p>
       </div>
-      <div class="border-b border-line-strong lg:self-start">
-        {selectedWork.map(([groupId, projects], index) => {
-          const group = projectGroups.find((entry) => entry.id === groupId);
-          if (!group)
-            throw new Error("Missing selected-work group: " + groupId);
-          return (
-            <details
-              class="group border-t border-line-strong"
-              name="homepage-work"
-              open={index === 0}
+      <div class="grid gap-5 lg:grid-cols-[1fr_1.04fr] lg:gap-[6%]">
+        <article
+          class="relative lg:sticky lg:top-10 lg:self-start"
+          id={feature.anchor}
+        >
+          <Illustration
+            subject={feature.project.id}
+            class="mx-auto max-w-144"
+          />
+          <h3 class="mt-4 text-project lg:mt-5">{feature.project.heading}</h3>
+          <p class="prose mt-4 text-muted">{feature.description}</p>
+          <a
+            class="mt-2 inline-flex min-h-11 items-center gap-3 font-medium text-accent after:absolute after:inset-0 hover:text-ink"
+            href={feature.project.href}
+          >
+            Read case study
+            <ArrowRight size={19} stroke-width={1.5} aria-hidden="true" />
+          </a>
+        </article>
+        <div class="border-t border-line pt-5 lg:border-0 lg:pt-0">
+          {visibleWork.map((entry) => (
+            <div
+              id={"selected-group-" + entry.project.group}
+              class="border-t border-line py-5 first:border-0 first:pt-0"
             >
-              <summary
-                class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2.5 text-lg font-medium underline-offset-5 hover:underline"
-                id={"selected-group-" + groupId}
-              >
-                <span>{group.heading}</span>
+              <WorkLink entry={entry} />
+            </div>
+          ))}
+          {otherWork.length > 0 && (
+            <details class="group border-t border-line">
+              <summary class="flex min-h-12 w-fit items-center gap-2 pt-3 font-medium text-accent underline-offset-4 hover:underline">
+                <span class="group-open:hidden">Show more examples</span>
+                <span class="hidden group-open:inline">
+                  Show fewer examples
+                </span>
                 <Plus
-                  class="shrink-0 text-muted group-open:hidden"
-                  size={18}
-                  stroke-width={1.4}
-                  aria-hidden="true"
-                />
-                <Minus
-                  class="hidden shrink-0 text-muted group-open:block"
-                  size={18}
-                  stroke-width={1.4}
+                  size={17}
+                  stroke-width={1.5}
+                  class="group-open:rotate-45"
                   aria-hidden="true"
                 />
               </summary>
-              <ul class="m-0 list-none pb-4 pl-4 sm:pl-5">
-                {projects.map(([id, href]) => {
-                  const entry = section(home, id);
-                  return (
-                    <li>
-                      <a
-                        class="project-link block py-2.5 no-underline"
-                        href={href}
-                        aria-labelledby={id}
-                      >
-                        <h3
-                          class="mb-1.5 flex items-start justify-between gap-3 text-lg leading-tight"
-                          id={id}
-                        >
-                          <span class="project-title">{entry.heading}</span>
-                          <ArrowUpRight
-                            class="shrink-0 text-muted"
-                            size={17}
-                            stroke-width={1.4}
-                            aria-hidden="true"
-                          />
-                        </h3>
-                        <div
-                          class="prose max-w-[61ch] text-base text-muted"
-                          set:html={entry.html}
-                        />
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div class="mt-4">
+                {otherWork.map((entry) => (
+                  <WorkLink entry={entry} />
+                ))}
+              </div>
             </details>
-          );
-        })}
+          )}
+        </div>
       </div>
     </div>
   </section>
-
-  <section slot="closing" aria-labelledby={starting.id}>
-    <div class="wrap py-9 sm:py-13 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:gap-12 xl:gap-16">
-      <h2 class="mb-4 lg:mb-0" id={starting.id}>
-        {starting.heading}
-      </h2>
-      <div>
-        <div
-          class="prose max-w-[61ch] text-body sm:text-lg"
-          set:html={starting.html}
-        />
-        <a
-          class="group mt-3 inline-flex min-h-11 items-center gap-3 text-base underline-offset-5"
-          href={action.href}
-        >
-          {action.label}
-          <ArrowRight
-            class="transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1"
-            size={18}
-            stroke-width={1.4}
-            aria-hidden="true"
-          />
-        </a>
-      </div>
+  <section
+    class="wrap section-space grid gap-7 lg:grid-cols-[1fr_1.32fr] lg:gap-[9%]"
+    id={engagement.id}
+  >
+    <div>
+      <h2>{engagement.heading}</h2>
+      <nav
+        class="mt-3 flex flex-wrap gap-x-6 lg:mt-5 lg:gap-x-8"
+        id={links.id}
+        aria-label={links.heading}
+        set:html={links.html}
+      />
     </div>
+    <div
+      class="engagement prose max-w-[65ch] text-muted lg:text-body"
+      set:html={engagement.html}
+    />
   </section>
+  <Invitation />
 </BaseLayout>
-
 <style>
-  .service-link:is(:hover, :focus-visible) h3,
-  .project-link:is(:hover, :focus-visible) .project-title {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
+  .hero {
+    margin-top: calc(-1 * var(--site-header-height));
+    padding-block: calc(
+        var(--site-header-height) + clamp(3.75rem, 6.25vw, 7rem)
+      )
+      clamp(4.5rem, 7.25vw, 8rem);
+    background-image: radial-gradient(
+      ellipse 56% 84% at 81% 52%,
+      #395b70,
+      #213a4c 49%,
+      transparent 93%
+    );
+  }
+  .hero :global(img) {
+    position: absolute;
+    inset: var(--site-header-height) max(4.4%, calc(50% - 42rem)) 0 auto;
+    margin-block: auto;
+    z-index: -1;
+    width: min(44%, 40rem);
+  }
+  .hero h1 {
+    font-size: clamp(2.75rem, 4.9vw, 4.75rem);
+    max-width: 10.15em;
+    line-height: 1.045;
+    letter-spacing: -0.041em;
+    font-weight: 410;
+  }
+  .hero-copy {
+    max-width: min(49%, 27em);
+    font-size: var(--text-intro);
+  }
+  .service-links :global(p:first-child) {
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+  .engagement :global(strong) {
+    display: block;
+    margin-bottom: 0.625rem;
+    color: var(--color-ink);
+    font-size: clamp(1.15rem, 1.6vw, 1.375rem);
+    font-weight: 475;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .engagement :global(p + p) {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.25rem;
+  }
+  @media (width < 56.25rem) {
+    .hero :global(img) {
+      width: 42%;
+    }
+  }
+  @media (width < 43.75rem) {
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      padding-block: calc(var(--site-header-height) + 2.6rem) 2rem;
+      background-image: radial-gradient(
+        ellipse 82% 38% at 68% 76%,
+        #35576c,
+        transparent
+      );
+    }
+    .hero :global(img) {
+      position: static;
+      order: 1;
+      width: min(89%, 28rem);
+      margin: 0 auto;
+    }
+    .hero h1 {
+      font-size: clamp(2.25rem, 10vw, 2.75rem);
+      max-width: 9.5em;
+    }
+    .hero-copy {
+      max-width: 26em;
+      font-size: 1.0625rem;
+    }
   }
 </style>

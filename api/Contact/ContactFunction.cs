@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Azure.Identity;
@@ -16,13 +17,16 @@ public partial class ContactFunction(ContactDelivery delivery, ContactSettings s
         CancellationToken cancellationToken)
     {
         if (!settings.AllowedOrigins.Contains(Header(request, "Origin"), StringComparer.Ordinal))
-            return await Respond(request, new(HttpStatusCode.Forbidden, new(false, false, "Origin is not allowed.", [])));
+            return await Respond(request, new(HttpStatusCode.Forbidden));
 
         using var permit = limiter.AttemptAcquire();
         if (!permit.IsAcquired)
         {
-            var limited = await Respond(request, new(HttpStatusCode.TooManyRequests, new(false, false, "Please try again later or contact us by email.", [])));
-            limited.Headers.Add("Retry-After", "600");
+            var limited = await Respond(request, new(HttpStatusCode.TooManyRequests));
+
+            if (permit.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                limited.Headers.Add("Retry-After", Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture));
+
             return limited;
         }
 
@@ -38,7 +42,7 @@ public partial class ContactFunction(ContactDelivery delivery, ContactSettings s
         {
             // Do not log inquiry data or provider error payloads.
             DeliveryFailed(logger, exception.GetType().Name);
-            return await Respond(request, new(HttpStatusCode.ServiceUnavailable, new(false, false, "Unable to confirm delivery. Please contact us by email.", [])));
+            return await Respond(request, new(HttpStatusCode.ServiceUnavailable));
         }
     }
 
@@ -50,7 +54,7 @@ public partial class ContactFunction(ContactDelivery delivery, ContactSettings s
         var response = request.CreateResponse(result.Status);
         response.Headers.Add("Content-Type", "application/json; charset=utf-8");
         response.Headers.Add("Cache-Control", "no-store");
-        await response.WriteStringAsync(JsonSerializer.Serialize(result.Body, JsonSerializerOptions.Web));
+        await response.WriteStringAsync(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
         return response;
     }
 

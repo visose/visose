@@ -1,0 +1,36 @@
+---
+import ActionLink from "./ActionLink.astro";
+import { pages, section, type Section } from "../lib/pages";
+interface Props {
+  message?: Section;
+  action?: typeof pages.home.action;
+}
+const home = pages.home;
+const { message = section(home, "start"), action = home.action } = Astro.props;
+---
+
+<section id={message.id} class="invitation cutaway">
+  <div class="wrap flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-12 lg:py-18">
+    <div class="lg:max-w-[60%]">
+      <h2>{message.heading}</h2>
+      <div
+        class="prose mt-5 max-w-[50ch] text-muted md:text-body"
+        set:html={message.html}
+      />
+    </div>
+    <ActionLink href={action.href}>{action.label}</ActionLink>
+  </div>
+</section>
+<style>
+  .invitation {
+    background: linear-gradient(112deg, #faf7f0 5%, #eff3f4 60%, #dce6ed);
+  }
+  .invitation::before {
+    inset: auto 0 0 auto;
+  }
+  @media (width < 56.25rem) {
+    .invitation::before {
+      opacity: 0.65;
+    }
+  }
+</style>

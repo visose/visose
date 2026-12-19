@@ -5,65 +5,67 @@ interface Props {
 }
 const { field } = Astro.props;
 const controlClass =
-  "w-full rounded-none border border-control bg-white px-3.5 py-3 text-body caret-focus transition-colors duration-200 placeholder:text-placeholder placeholder:opacity-100 hover:border-ink aria-[invalid=true]:border-error";
+  "w-full rounded-[3px] border border-control bg-paper py-2.5 caret-focus transition-[background-color,border-color,box-shadow] placeholder:text-placeholder placeholder:opacity-100 hover:border-ink focus:border-accent focus:bg-white focus:outline-offset-2 focus:shadow-[0_3px_15px_#20537912] aria-[invalid=true]:border-error";
 const attributes = {
   id: field.name,
   name: field.name,
   required: field.required,
+  "data-error": field.error,
   "aria-describedby": field.hint
     ? `${field.name}-hint ${field.name}-error`
     : `${field.name}-error`,
+};
+const textAttributes = {
+  ...attributes,
+  maxlength: field.type === "select" ? undefined : field.maxLength,
+  placeholder: field.placeholder,
 };
 ---
 
 <div
   class:list={[
-    "flex min-w-0 flex-col gap-2",
+    "flex min-w-0 flex-col gap-1.5",
     { "col-span-full": field.type === "textarea" },
   ]}
 >
-  <label class="text-caption" for={field.name}>
+  <label class="text-caption font-medium" for={field.name}>
     {field.label}
   </label>
-  {field.hint && (
-    <span class="text-caption text-muted" id={`${field.name}-hint`}>
-      {field.hint}
-    </span>
-  )}
   {field.type === "textarea" ? (
     <textarea
-      class:list={[controlClass, "min-h-40 resize-y"]}
-      {...attributes}
-      maxlength={field.maxLength}
-      placeholder={field.placeholder}
-      rows="6"
+      class:list={[controlClass, "min-h-30 resize-y px-3.5 sm:min-h-43"]}
+      {...textAttributes}
+      rows="4"
     />
   ) : field.type === "select" ? (
     <select
       class:list={[
         controlClass,
-        "min-h-12 pr-7 text-ink has-[option[value='']:checked]:text-placeholder",
+        "min-h-12 pr-0 pl-2.5 has-[option[value='']:checked]:text-placeholder",
       ]}
       {...attributes}
     >
       <option class="text-placeholder" value="">
         {field.placeholder}
       </option>
-      {field.options?.map((option) => (
-        <option class="text-ink" value={option}>
+      {Object.entries(field.options).map(([option, prompt]) => (
+        <option class="text-ink" value={option} data-prompt={prompt}>
           {option}
         </option>
       ))}
     </select>
   ) : (
     <input
-      class:list={[controlClass, "min-h-12"]}
-      {...attributes}
+      class:list={[controlClass, "min-h-12 px-3.5"]}
+      {...textAttributes}
       type={field.type}
-      maxlength={field.maxLength}
-      placeholder={field.placeholder}
       autocomplete={field.autocomplete ?? "off"}
     />
+  )}
+  {field.hint && (
+    <span class="text-sm text-muted" id={`${field.name}-hint`}>
+      {field.hint}
+    </span>
   )}
   <span class="text-caption text-error" id={`${field.name}-error`} hidden />
 </div>

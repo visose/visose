@@ -2,7 +2,6 @@
 using System.Text;
 using System.Text.Json;
 using Azure.Core;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 using Visose.Api.Contact;
 
@@ -15,7 +14,8 @@ public class ContactDeliveryTests
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     public async Task SendsValidatedInputToConfiguredMailbox(HttpStatusCode status)
     {
-        ContactSettings settings = new("sender@example.com", "recipient@example.com", ["https://visose.com"]);
+        var settings = ContactSettings.Parse("sender@example.com", "recipient@example.com", "https://visose.com, https://www.visose.com");
+        Assert.Equal(["https://visose.com", "https://www.visose.com"], settings.AllowedOrigins);
         using MailTransport transport = new(status);
         using HttpClient client = new(transport);
         ContactDelivery delivery = new(client, new TestCredential(), settings);
@@ -27,8 +27,8 @@ public class ContactDeliveryTests
         if (status == HttpStatusCode.Accepted)
         {
             var result = await submission;
-            Assert.True(result.Body.Ok);
-            Assert.False(result.Body.Simulated);
+            Assert.True(result.Ok);
+            Assert.False(result.Simulated);
         }
         else
         {
@@ -44,26 +44,16 @@ public class ContactDeliveryTests
         Assert.Contains("EUR 20,000", message.GetProperty("body").GetProperty("content").GetString());
     }
 
-    [Fact]
-    public void DeliveryRequiresExplicitMailboxesAndHttpsOrigins()
+    [Theory]
+    [InlineData("", "recipient@example.com", "https://example.com")]
+    [InlineData("sender@example.com", "invalid", "https://example.com")]
+    [InlineData("sender@example.com", "recipient@example.com", "*")]
+    [InlineData("sender@example.com", "recipient@example.com", "https://example.com,http://example.com")]
+    [InlineData("sender@example.com", "recipient@example.com", "https://example.com/path")]
+    [InlineData("sender@example.com", "recipient@example.com", "https://user@example.com")]
+    public void RejectsInvalidDeliverySettings(string sender, string recipient, string origins)
     {
-        Dictionary<string, string?> values = new()
-        {
-            ["Contact:SenderMailbox"] = "info@visose.com",
-            ["Contact:RecipientMailbox"] = "info@visose.com",
-            ["Contact:AllowedOrigins"] = "https://visose.com,https://www.visose.com",
-        };
-
-        IConfiguration Config()
-        {
-            return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
-        }
-
-        Assert.Equal(2, ContactSettings.Load(Config()).AllowedOrigins.Length);
-        values["Contact:AllowedOrigins"] = "*";
-        _ = Assert.Throws<InvalidOperationException>(() => ContactSettings.Load(Config()));
-        _ = values.Remove("Contact:SenderMailbox");
-        _ = Assert.Throws<InvalidOperationException>(() => ContactSettings.Load(Config()));
+        _ = Assert.Throws<InvalidOperationException>(() => ContactSettings.Parse(sender, recipient, origins));
     }
 
     class MailTransport(HttpStatusCode status) : HttpMessageHandler

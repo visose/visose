@@ -1,58 +1,43 @@
 ---
-import ProjectDiagram from "../ProjectDiagram.astro";
-import ArchitectureNode from "../ArchitectureNode.astro";
+import ArchitectureNode, { diagramNodes } from "../ArchitectureNode.astro";
+import type { ProjectDiagram } from "../../lib/metadata";
 import {
-  diagramNodes,
-  type ProjectDiagram as Diagram,
-} from "../../lib/diagrams";
+  Images,
+  ScanSearch,
+  ScanText,
+  ListOrdered,
+  Database,
+  ListChecks,
+  FileSpreadsheet,
+} from "@lucide/astro";
 interface Props {
-  diagram: Diagram;
+  diagram: ProjectDiagram;
 }
-const { diagram } = Astro.props;
-const nodes = diagramNodes(diagram, [
-  "photos",
-  "classification",
-  "recognition",
-  "sequence",
-  "records",
-  "review",
-  "export",
-]);
+const nodes = diagramNodes(Astro.props.diagram, {
+  photos: Images,
+  classification: ScanSearch,
+  recognition: ScanText,
+  sequence: ListOrdered,
+  records: Database,
+  review: ListChecks,
+  export: FileSpreadsheet,
+});
 ---
 
-<ProjectDiagram title={diagram.title} caption={diagram.caption}>
-  <div class="inventory-architecture diagram-stack">
-    <ArchitectureNode node={nodes.photos!} class="photos" />
-    <div class="node-row above-core below-core">
-      {["classification", "recognition", "sequence"].map((name) => (
-        <ArchitectureNode node={nodes[name]!} />
-      ))}
-    </div>
-    <ArchitectureNode node={nodes.records!} emphasis />
-    <div class="review-row">
-      <ArchitectureNode node={nodes.review!} class="review" />
-      <ArchitectureNode node={nodes.export!} class="export" />
-    </div>
+<div class="diagram-stack">
+  <ArchitectureNode node={nodes.photos} class="inline-list" />
+  <div class="node-row">
+    {[nodes.classification, nodes.recognition, nodes.sequence].map((node) => (
+      <ArchitectureNode {node} class="join-up join-down" />
+    ))}
   </div>
-</ProjectDiagram>
+  <ArchitectureNode node={nodes.records} emphasis />
+  <div class="review-row">
+    <ArchitectureNode node={nodes.review} class="review join-up" />
+    <ArchitectureNode node={nodes.export} class="export" />
+  </div>
+</div>
 <style>
-  .review-row > :global(.review)::before {
-    content: "";
-    position: absolute;
-    width: 1px;
-    height: var(--connection-gap);
-    background: var(--connector);
-    left: 50%;
-    bottom: 100%;
-  }
-  .inventory-architecture > :global(.photos ul) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 24px;
-  }
-  .inventory-architecture > :global(.photos li) {
-    margin: 0;
-  }
   .review-row {
     display: grid;
     grid-template-columns: 2fr 1fr;

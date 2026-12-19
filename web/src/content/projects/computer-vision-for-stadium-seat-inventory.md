@@ -1,5 +1,5 @@
 ---
-title: Computer vision for stadium-seat inventory
+title: Stadium seat inventory from photographs
 format: Computer vision · Web application
 diagram:
   title: Image processing and inventory review
@@ -49,7 +49,7 @@ diagram:
   caption: Image recognition and photograph order are combined to identify seats. Users review uncertain or conflicting records before export.
 ---
 
-We built a computer-vision system that turns batches of stadium photographs into a seat inventory. It identifies seat types, reads seat numbers and uses row markers and photo order to establish where seats belong. A web application lets reviewers check uncertain records against the original photographs before export.
+We developed a computer vision system that matches stadium photographs to individual seats. It combines image classification, number recognition and the order of the photographs to build an inventory. A web application directs reviewers to uncertain or conflicting records before export.
 
 ## Classification and recognition {#classification-and-recognition}
 

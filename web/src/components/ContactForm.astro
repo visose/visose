@@ -1,13 +1,11 @@
 ---
-import definition from "../../../shared/contact-form.json";
-import { readContactForm } from "../lib/contact";
+import { contactForm } from "../lib/contact";
 import ContactField from "./ContactField.astro";
-import { Plus } from "@lucide/astro";
-const contactForm = readContactForm(definition);
+import { Send, Plus, LoaderCircle } from "@lucide/astro";
 ---
 
 <form
-  class="grid max-w-220 grid-cols-1 gap-x-7 gap-y-6.5 sm:grid-cols-2"
+  class="group/form grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-6"
   id="contact-form"
   novalidate
   method="dialog"
@@ -18,24 +16,24 @@ const contactForm = readContactForm(definition);
       <ContactField field={field} />
     ))}
   <details
-    class="group col-span-full border-y border-line"
+    class="group col-span-full border-y border-line-strong"
     id="optional-details"
   >
-    <summary class="flex min-h-12 w-fit cursor-pointer list-none items-center gap-2 py-3.5 text-base underline-offset-5 hover:underline">
-      <span>
+    <summary class="min-h-12 w-fit list-none py-3 font-medium text-accent underline-offset-5 hover:underline group-open:underline">
+      <span class="flex items-center gap-2">
         {contactForm.optionalDetails}
-        <span
-          id="selected-work-type"
-          class="block text-sm text-muted empty:hidden group-open:hidden"
-        ></span>
+        <Plus
+          class="flex-none group-open:rotate-45"
+          size={18}
+          aria-hidden="true"
+        />
       </span>
-      <Plus
-        class="flex-none group-open:rotate-45"
-        size={18}
-        aria-hidden="true"
-      />
+      <span
+        id="selected-work-type"
+        class="block text-sm text-muted empty:hidden group-open:hidden"
+      ></span>
     </summary>
-    <div class="grid grid-cols-1 gap-x-7 gap-y-6.5 pt-3 pb-7 sm:grid-cols-2">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17.25rem),1fr))] items-start gap-x-6 gap-y-5 pt-3 pb-6">
       {contactForm.form
         .filter((field) => !field.required)
         .map((field) => (
@@ -44,12 +42,24 @@ const contactForm = readContactForm(definition);
     </div>
   </details>
   <button
-    class="col-span-full min-h-13 justify-self-start border border-graphite bg-graphite px-6 py-3.5 text-base text-white transition-colors duration-200 hover:border-ink hover:bg-ink active:border-graphite active:bg-graphite disabled:cursor-wait disabled:opacity-72 forced-colors:border-[ButtonText]"
+    class="col-span-full flex min-h-13 items-center gap-7 justify-self-start rounded-xs border border-transparent bg-ink px-6 py-3 font-medium text-white transition-colors hover:bg-accent disabled:cursor-wait disabled:opacity-72 forced-colors:border-[ButtonText]"
     type="submit"
     id="send-enquiry"
     disabled
   >
-    {contactForm.submit}
+    <span>{contactForm.submit}</span>
+    <Send
+      size={19}
+      stroke-width={1.65}
+      aria-hidden="true"
+      class="group-aria-busy/form:hidden"
+    />
+    <LoaderCircle
+      class="hidden group-aria-busy/form:block motion-safe:animate-spin"
+      size={19}
+      stroke-width={1.6}
+      aria-hidden="true"
+    />
   </button>
 </form>
 <div
@@ -63,7 +73,7 @@ const contactForm = readContactForm(definition);
 <button
   type="button"
   id="new-inquiry"
-  class="mt-3 min-h-11 cursor-pointer text-base underline underline-offset-4"
+  class="mt-3 min-h-11 border-0 bg-transparent px-0 font-medium text-accent underline underline-offset-4 hover:text-ink"
   hidden
 >
   {contactForm.sendAnother}
@@ -76,43 +86,24 @@ const contactForm = readContactForm(definition);
 </noscript>
 <script>
   import { isRelease } from "../lib/build";
-  import { isRecord } from "../lib/validation";
-  import messages from "../../../shared/contact-form.json";
-  declare global {
-    interface Window {
-      visoseReview: {
-        setOutcome(outcome: "success" | "error"): void;
-      };
-    }
-  }
+  import * as messages from "../../../shared/contact-form.json";
 
   const form = document.querySelector<HTMLFormElement>("#contact-form")!;
   const button = document.querySelector<HTMLButtonElement>("#send-enquiry")!;
+  const submitLabel = button.querySelector("span")!;
   const status = document.querySelector<HTMLElement>("#form-status")!;
   const optional =
     document.querySelector<HTMLDetailsElement>("#optional-details")!;
   const area = form.querySelector<HTMLSelectElement>("#area")!;
+  const message = form.querySelector("textarea")!;
+  const defaultPrompt = message.placeholder;
   const selectedWork = document.querySelector<HTMLElement>(
     "#selected-work-type",
   )!;
   const newInquiry = document.querySelector<HTMLButtonElement>("#new-inquiry")!;
-  const fields = Array.from(
-    form.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >("input,select,textarea"),
-  );
-  let outcome: "success" | "error" = "success";
-  let pending = false;
+  type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+  const fields = form.querySelectorAll<Control>("input,select,textarea");
 
-  if (!isRelease)
-    window.visoseReview = {
-      setOutcome(value) {
-        if (value !== "success" && value !== "error")
-          throw new TypeError("Use success or error.");
-        outcome = value;
-      },
-    };
-  button.disabled = false;
   const requestedArea = new URLSearchParams(location.search).get(area.name);
   const initialArea = Array.from(area.options).find(
     (option) => option.value === requestedArea,
@@ -120,10 +111,16 @@ const contactForm = readContactForm(definition);
   if (initialArea) initialArea.defaultSelected = true;
   function showArea() {
     selectedWork.textContent = area.value;
+    message.placeholder =
+      area.selectedOptions[0]?.dataset.prompt ?? defaultPrompt;
   }
   area.addEventListener("change", showArea);
   window.addEventListener("pageshow", showArea);
   showArea();
+
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
 
   function readResponse(value: unknown) {
     if (
@@ -131,6 +128,7 @@ const contactForm = readContactForm(definition);
       value.simulated !== !isRelease ||
       typeof value.ok !== "boolean" ||
       !isRecord(value.fieldErrors) ||
+      (value.ok && Object.keys(value.fieldErrors).length > 0) ||
       Object.values(value.fieldErrors).some(
         (message) => typeof message !== "string",
       )
@@ -142,10 +140,7 @@ const contactForm = readContactForm(definition);
     };
   }
 
-  function error(
-    field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
-    message = "",
-  ) {
+  function error(field: Control, message = "") {
     const target = document.getElementById(`${field.name}-error`)!;
     target.textContent = message;
     target.hidden = !message;
@@ -161,26 +156,30 @@ const contactForm = readContactForm(definition);
     status.hidden = false;
   }
 
-  fields.forEach((field) =>
-    field.addEventListener("input", () => error(field)),
-  );
+  for (const field of fields) {
+    field.addEventListener("input", () => {
+      if (!field.hasAttribute("aria-invalid")) return;
+      error(field);
+      if (!form.querySelector("[aria-invalid]")) status.hidden = true;
+    });
+  }
 
   async function submit() {
-    if (pending || form.hidden) return;
+    if (form.inert || form.hidden) return;
     let firstInvalid: HTMLElement | undefined;
     for (const field of fields) {
       const invalid =
         (field.required && !field.value.trim()) || !field.validity.valid;
-      error(
-        field,
-        invalid
-          ? field.validity.tooLong && "maxLength" in field
-            ? messages.tooLong.replace("{maxLength}", String(field.maxLength))
-            : (messages.form.find((rule) => rule.name === field.name)?.error ??
-              messages.invalid)
-          : "",
-      );
-      if (invalid && !firstInvalid) firstInvalid = field;
+      if (!invalid) {
+        error(field);
+        continue;
+      }
+      const message =
+        field.validity.tooLong && "maxLength" in field
+          ? messages.tooLong.replace("{maxLength}", String(field.maxLength))
+          : (field.dataset.error ?? messages.invalid);
+      error(field, message);
+      firstInvalid ??= field;
     }
     if (firstInvalid) {
       show(messages.invalidFields, "error");
@@ -188,18 +187,15 @@ const contactForm = readContactForm(definition);
       return;
     }
 
-    pending = true;
+    form.inert = true;
     button.disabled = true;
-    button.textContent = messages.sending;
+    submitLabel.textContent = messages.sending;
     form.setAttribute("aria-busy", "true");
     show(messages.pending, "pending");
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(!isRelease && { "X-Review-Outcome": outcome }),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
         signal: AbortSignal.timeout(12000),
         credentials: "omit",
@@ -207,34 +203,32 @@ const contactForm = readContactForm(definition);
       });
       const result = readResponse(await response.json());
       if (response.ok && result.ok) {
-        if (!isRelease)
+        if (isRelease) document.dispatchEvent(new Event("contact:accepted"));
+        else
           window.alert(
             "This is a local simulation. No inquiry was sent or saved. The page will show the intended success message.",
           );
         form.hidden = true;
         show(messages.success, "success");
         newInquiry.hidden = false;
-        status.focus();
-        document.dispatchEvent(new Event("contact:accepted"));
       } else {
-        show(messages.error, "error");
-        let invalid: HTMLElement | undefined;
         for (const field of fields) {
           const message = result.fieldErrors[field.name];
           if (message) {
             error(field, message);
-            invalid ??= field;
+            firstInvalid ??= field;
           }
         }
-        invalid?.focus();
+        show(firstInvalid ? messages.invalidFields : messages.error, "error");
       }
     } catch {
       show(messages.error, "error");
     } finally {
-      pending = false;
+      form.inert = false;
       button.disabled = false;
-      button.textContent = messages.submit;
+      submitLabel.textContent = messages.submit;
       form.removeAttribute("aria-busy");
+      (firstInvalid ?? status).focus();
     }
   }
 
@@ -242,6 +236,8 @@ const contactForm = readContactForm(definition);
     event.preventDefault();
     void submit();
   });
+  button.disabled = false;
+
   newInquiry.addEventListener("click", () => {
     form.reset();
     optional.open = false;

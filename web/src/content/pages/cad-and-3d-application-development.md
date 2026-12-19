@@ -1,31 +1,40 @@
 ---
-title: Custom CAD and 3D application development - visose
-description: Custom web and desktop CAD and 3D applications for geometric modeling, interactive 3D, design automation and engineering analysis.
-heading: CAD and 3D application development
+title: Custom CAD software and 3D application development - visose
+description: We build web and desktop CAD applications and geometry libraries for 3D modeling, design automation and engineering analysis.
+heading: CAD and 3D applications
+id: applications
+icon: cad
 action:
   label: Discuss an application
-  href: /contact?area=Application%20development
+  area: Application development
+selectedWork:
+  - project: browser-cad-with-survey-data
+    description: Engineers can compare cut and fill quantities by material as each operation changes the terrain.
+  - project: architectural-cad-editor
+    description: Architects can reshape solids directly while a procedural engine updates the building geometry and area calculations.
+  - project: collaborative-bim-review-application
+    description: Teams from different companies can review a shared 3D model, inspect individual elements and discuss issues alongside the drawings.
+  - project: port-terminal-planning-software
+    description: Planners can revise terminal layouts and compare designs side by side, with a quantity takeoff for each alternative.
 ---
 
-We build complete web and desktop applications for geometric modeling, interactive 3D, design automation and engineering analysis. We also prototype new workflows and extend existing software.
+We build web and desktop software for 3D modeling and engineering analysis. We can deliver a complete CAD product or work with your developers on its geometry engine, interactive graphics or analysis tools.
 
-## Software engineering {#technologies}
+## Modeling and analysis {#modeling-and-analysis}
 
-Our expertise covers computational geometry, computer graphics and software architecture. We use C#/.NET and TypeScript for web and desktop applications, backend services and cloud integrations, with automated testing and continuous integration.
+We develop tools for direct editing, parametric modeling and procedural generation. By integrating your calculations into the modeling environment, we let users evaluate a revision while they design, without transferring the model to a separate analysis tool.
 
-## Selected work {#selected-work}
+If the product depends on a demanding geometric operation or a new way to edit a model, we can [test it on representative data](/services#technical-assessment) before you commit to the full build.
 
-The [architectural CAD system](/projects/architectural-cad-editor) we developed brings precision solid modeling and procedural building generation into the same document.
+## Application architecture {#technologies}
 
-[Coastal engineering CAD](/projects#browser-cad-with-survey-data) links survey-derived terrain and ground models to parametric design and material quantity analysis in the browser.
+We separate the geometry and engineering calculations from the user interface. That lets you reuse the same modeling logic across desktop applications, browser tools and cloud services.
 
-[BIM coordination software](/projects#collaborative-bim-review-application) connects a model-conversion service, a collaborative desktop reviewer and a web portal for managing project access.
+Our work spans computational geometry, real-time graphics and cloud services. We develop in C#/.NET and TypeScript and set up automated builds and tests so your team can maintain and release the software.
 
-[Port terminal design](/projects#port-terminal-planning-software) preserves relationships between engineering objects as layouts change and derives quantity reports from the editable model.
+## Planning a CAD application? {#discuss-an-application}
 
-## Discuss your project {#discuss-an-application}
-
-Tell us what users need to do and which software or file formats the application should support.
+Tell us who will use it, what they need to design and which systems or file formats it should work with.
 
 - [How we work](/services#project-requirements)
 - [CAD plugin development](/services/cad-plugin-development)

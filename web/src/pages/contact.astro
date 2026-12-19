@@ -1,36 +1,70 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { LockKeyhole } from "@lucide/astro";
+import Illustration from "../components/Illustration.astro";
 import ContactForm from "../components/ContactForm.astro";
-import { page, section } from "../lib/pages";
-const content = page("contact");
-const opening = content.opening;
+import { pages, section } from "../lib/pages";
+const content = pages.contact;
 const privacyNote = section(content, "privacy-note");
 ---
 
-<BaseLayout
-  title={content.title}
-  description={content.description}
-  openingSurface={false}
->
+<BaseLayout page={content}>
   <section
-    class="wrap grid gap-7 py-10 sm:gap-9 sm:py-13 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.65fr)] lg:items-start lg:gap-13 lg:py-16 xl:gap-18"
+    class="contact-page wrap grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:gap-[12%]"
     aria-labelledby="contact-heading"
   >
-    <header>
-      <h1 id="contact-heading" class="mb-4 sm:mb-5">
-        {opening.heading}
+    <header class="on-dark relative isolate bg-graphite pt-8 pb-6 sm:py-11 lg:py-16">
+      <h1 id="contact-heading" class="mb-4 lg:mb-6">
+        {content.heading}
       </h1>
       <div
-        class="prose max-w-[32ch] text-lg text-pretty text-muted lg:text-xl"
-        set:html={opening.html}
+        class="prose max-w-[40ch] text-panel sm:text-intro [&_.prose-action]:mt-1 lg:[&_.prose-action]:mt-5"
+        set:html={content.html}
+      />
+      <Illustration
+        subject="home"
+        placement="contact"
+        class="mt-16 hidden bg-[radial-gradient(closest-side,#284556,transparent)] lg:block"
       />
     </header>
-    <div class="min-w-0 border-t border-line pt-7 lg:border-t-0 lg:pt-0">
+    <div class="pt-8 pb-12 sm:py-11 lg:py-16">
       <ContactForm />
       <div
-        class="prose mt-7 text-caption text-muted"
-        set:html={privacyNote.html}
-      />
+        id={privacyNote.id}
+        class="prose mt-5 flex items-start gap-2.5 text-sm text-muted"
+      >
+        <LockKeyhole
+          class="mt-0.5 shrink-0"
+          size={16}
+          stroke-width={1.5}
+          aria-hidden="true"
+        />
+        <Fragment set:html={privacyNote.html} />
+      </div>
     </div>
   </section>
 </BaseLayout>
+<style>
+  :global(main:has(> .contact-page)) {
+    display: grid;
+    overflow: clip;
+  }
+  .contact-page {
+    grid-template-rows: auto 1fr;
+  }
+  header::before {
+    content: "";
+    position: absolute;
+    inset: 0 -10vw;
+    z-index: -1;
+    background: var(--color-graphite);
+  }
+  @media (width>=56.25rem) {
+    .contact-page {
+      grid-template-rows: auto;
+    }
+    header::before {
+      inset: 0 -16% 0 -50vw;
+    }
+  }
+</style>

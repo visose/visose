@@ -2,49 +2,44 @@
 // Establish Tailwind's layer order before loading scoped component styles.
 import "../styles/global.css";
 import fontStyles from "../styles/fonts.css?inline";
-import { createHash } from "node:crypto";
-import SiteHeader, { initializeMenuHash } from "../components/SiteHeader.astro";
+import { hash } from "node:crypto";
+import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
-import AnalyticsConsent from "../components/AnalyticsConsent.astro";
 import { isRelease } from "../lib/build";
+import { siteOrigin } from "../lib/website";
 import readingFont from "@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2?url";
-Astro.csp?.insertScriptHash(initializeMenuHash);
-Astro.csp?.insertStyleHash(
-  `sha256-${createHash("sha256").update(fontStyles).digest("base64")}`,
-);
+Astro.csp?.insertStyleHash(`sha256-${hash("sha256", fontStyles, "base64")}`);
 
 interface Props {
-  title: string;
-  description: string;
-  home?: boolean;
-  openingSurface?: boolean;
+  page: { title: string; description: string };
 }
-const { title, description, home = false, openingSurface = true } = Astro.props;
-const notFound =
-  Astro.url.pathname === "/404" || Astro.url.pathname === "/404.html";
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const shareImage = new URL("/brand/visose-share.png", Astro.site);
-const shareDescription =
-  "visose: software for design and engineering. Custom applications, CAD plugins and robotics.";
+const { title, description } = Astro.props.page;
+const { pathname } = Astro.url;
+const home = pathname === "/";
+const indexable = isRelease && !["/404", "/404.html"].includes(pathname);
+const canonical = new URL(pathname, siteOrigin);
+const shareImage = new URL("/brand/visose-share.png", siteOrigin);
+const shareDescription = "visose. Custom CAD and engineering software.";
+const organizationId = siteOrigin + "/#organization";
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://visose.com/#organization",
+      "@id": organizationId,
       name: "visose",
       legalName: "VISOSE LTD",
-      url: "https://visose.com/",
-      logo: "https://visose.com/brand/visose-square.png",
+      url: siteOrigin + "/",
+      logo: siteOrigin + "/brand/visose-square.png",
       email: "info@visose.com",
       sameAs: ["https://www.linkedin.com/company/86311461/"],
     },
     {
       "@type": "WebSite",
-      "@id": "https://visose.com/#website",
-      url: "https://visose.com/",
+      "@id": siteOrigin + "/#website",
+      url: siteOrigin + "/",
       name: "visose",
-      publisher: { "@id": "https://visose.com/#organization" },
+      publisher: { "@id": organizationId },
       inLanguage: "en",
     },
   ],
@@ -57,15 +52,13 @@ const structuredData = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    {(!isRelease || notFound) && (
-      <meta name="robots" content="noindex, nofollow" />
-    )}
+    {!indexable && <meta name="robots" content="noindex, nofollow" />}
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content={openingSurface ? "#e9ebec" : "#fafbf9"} />
+    <meta name="theme-color" content={home ? "#152633" : "#f1f4f5"} />
     {!isRelease && <meta name="visose-build" content="local-review" />}
-    {isRelease && !notFound && <link rel="canonical" href={canonical} />}
+    {indexable && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
-    {isRelease && !notFound && <meta property="og:url" content={canonical} />}
+    {indexable && <meta property="og:url" content={canonical} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="visose" />
@@ -80,14 +73,14 @@ const structuredData = {
     <meta name="twitter:image" content={shareImage} />
     <meta name="twitter:image:alt" content={shareDescription} />
     {home && (
-      <meta name="msvalidate.01" content="BC051F0BECB49715BAB8EFEDB02DE2A5" />
-    )}
-    {home && (
-      <script
-        is:inline
-        type="application/ld+json"
-        set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")}
-      />
+      <>
+        <meta name="msvalidate.01" content="BC051F0BECB49715BAB8EFEDB02DE2A5" />
+        <script
+          is:inline
+          type="application/ld+json"
+          set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")}
+        />
+      </>
     )}
     <title>{title}</title>
     <link
@@ -102,45 +95,40 @@ const structuredData = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body
-    class:list={[
-      "flex min-h-svh flex-col text-base sm:text-lg",
-      { "with-page-opening": openingSurface },
-    ]}
+    class:list={["flex min-h-svh flex-col", home ? "bg-graphite" : "bg-silver"]}
   >
-    <a class="skip-link" href="#main">
+    <a class="skip-link sm:text-lg" href="#main">
       Skip to content
     </a>
-    <SiteHeader />
+    <svg class="absolute size-0" aria-hidden="true">
+      <filter id="blue-ink" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.018 .217 .468 .729 1" />
+          <feFuncG type="table" tableValues="0.040 .255 .505 .753 1" />
+          <feFuncB type="table" tableValues="0.081 .322 .565 .788 1" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+    <SiteHeader home={home} />
     <main
       id="main"
-      class="relative w-full flex-[1_0_auto] focus:outline-none"
+      class="grow shrink-0 bg-paper focus:outline-none"
       tabindex="-1"
     >
       <slot />
     </main>
-    <SiteFooter home={home}>
-      <slot name="closing" />
-    </SiteFooter>
-    <AnalyticsConsent />
+    <SiteFooter />
     <script>
-      if (
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-        "IntersectionObserver" in window
-      ) {
-        const diagrams = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              entry.target.classList.add("is-diagram-active");
-              diagrams.unobserve(entry.target);
-            }
-          },
-          { threshold: 0.2 },
-        );
-        document
-          .querySelectorAll("[data-diagram]")
-          .forEach((diagram) => diagrams.observe(diagram));
-      }
+      import { setupAnalytics } from "../lib/analytics";
+      setupAnalytics();
+
+      // Deep links need the actual scroll position, not the outgoing page snapshot.
+      window.addEventListener("pagereveal", ({ viewTransition }) => {
+        if (!location.hash || !viewTransition) return;
+        // Skipping before the first frame rejects the transition's ready promise.
+        void viewTransition.ready.catch(() => {});
+        viewTransition.skipTransition();
+      });
     </script>
   </body>
 </html>

@@ -1,56 +1,151 @@
 ---
+import { ArrowRight } from "@lucide/astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageOpening from "../../components/PageOpening.astro";
-import PageNavigation from "../../components/PageNavigation.astro";
 import ActionLink from "../../components/ActionLink.astro";
-import { groupLinkLists, page } from "../../lib/pages";
-import { expectedPages } from "../../lib/website";
+import Illustration from "../../components/Illustration.astro";
+import WorkLink from "../../components/WorkLink.astro";
+import Invitation from "../../components/Invitation.astro";
+import { pages, serviceAreas } from "../../lib/pages";
 
 export function getStaticPaths() {
-  return expectedPages
-    .filter(([, route]) => route.startsWith("/services/"))
-    .map(([key]) => ({ params: { service: key }, props: { key } }));
+  return serviceAreas.map((service) => ({
+    params: { service: service.key },
+    props: { service },
+  }));
 }
 
-const service = page(Astro.props.key);
-const action = service.opening.action;
-if (!action) throw new Error(`${service.key}: missing project action`);
+const { service } = Astro.props;
+const { action, group, selectedWork, sections, inquiry } = service;
+const { workLabels } = pages.projects;
 ---
 
-<BaseLayout title={service.title} description={service.description}>
-  <PageOpening heading={service.opening.heading}>
+<BaseLayout page={service}>
+  <PageOpening
+    heading={service.heading}
+    back={{ href: "/services", label: "All services" }}
+  >
     {service.key === "cad-and-3d-application-development" && (
       <span id="application-development" aria-hidden="true" />
     )}
-    <Fragment set:html={service.opening.html} />
-    <div class="mt-6 flex">
-      <ActionLink href={action.href}>{action.label}</ActionLink>
-    </div>
+    <Fragment set:html={service.html} />
+    <ActionLink class="mt-6" href={action.href}>
+      {action.label}
+    </ActionLink>
+    <Illustration slot="art" subject={service.key} placement="opening" />
   </PageOpening>
-  <PageNavigation
-    back={{ href: "/services", label: "All services" }}
-    sections={service.sections}
-  />
-  <div class="wrap pt-10 pb-12 sm:pt-12 sm:pb-16">
-    {service.sections.map((entry) => (
+
+  <div class="wrap section-space">
+    {sections.map((entry) => (
       <section
-        class="mt-10 scroll-mt-7 border-t border-line pt-9 focus:outline-none first:mt-0 first:border-t-0 first:pt-0 md:grid md:grid-cols-[1fr_1.8fr] md:gap-[7%]"
+        class="grid scroll-mt-6 gap-4 border-line py-9 first:pt-0 last:pb-0 not-first:border-t md:grid-cols-[1fr_1.65fr] md:gap-[8%] lg:py-12"
         id={entry.id}
-        tabindex="-1"
       >
-        <h2 class="mb-5 text-[29px] md:mb-0 md:text-[32px]">{entry.heading}</h2>
-        <div>
-          <div
-            class="prose max-w-[67ch] text-base md:text-lg"
-            set:html={groupLinkLists(entry.html)}
-          />
-          {entry.id.startsWith("discuss-") && (
-            <p class="mt-6">
-              <ActionLink href={action.href}>{action.label}</ActionLink>
-            </p>
-          )}
-        </div>
+        <h2 class="text-subsection text-pretty">{entry.heading}</h2>
+        <div
+          class="prose max-w-[63ch] text-muted md:text-body"
+          set:html={entry.html}
+        />
       </section>
     ))}
   </div>
+  <section class="examples selected-work section-space" id="selected-work">
+    <div class="wrap grid items-start gap-7">
+      <div class="examples-heading">
+        <h2>{workLabels.heading}</h2>
+        <div class="artwork relative mt-7 aspect-[1.5]" aria-hidden="true">
+          {selectedWork.map(({ project }, index) => (
+            <Illustration
+              subject={project.id}
+              class="absolute inset-0 h-full"
+              data-active={index === 0 ? "" : undefined}
+              hidden={index !== 0}
+            />
+          ))}
+        </div>
+      </div>
+      <div>
+        {selectedWork.map((entry) => (
+          <WorkLink entry={entry} />
+        ))}
+        <a
+          href={`${pages.projects.route}#${group}`}
+          class="relative inline-flex min-h-11 items-center gap-2 font-medium text-accent no-underline hover:underline"
+        >
+          {workLabels.related}
+          <ArrowRight size={17} stroke-width={1.5} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  </section>
+  <Invitation message={inquiry} action={action} />
 </BaseLayout>
+
+<script>
+  const previews = document.querySelectorAll<HTMLImageElement>(".artwork img");
+  const links = document.querySelectorAll<HTMLAnchorElement>(
+    ".examples article a",
+  );
+  let requested = 0;
+  for (const [index, link] of links.entries()) {
+    link.toggleAttribute("data-active", index === 0);
+    const show = () => {
+      const image = previews[index]!;
+      if (!image.parentElement?.offsetWidth) return;
+      requested = index;
+      image.hidden = false;
+      // Keep the current drawing until its replacement is ready.
+      const display = () => {
+        if (requested !== index) return;
+        for (const item of links)
+          item.toggleAttribute("data-active", item === link);
+        for (const preview of previews)
+          preview.toggleAttribute("data-active", preview === image);
+      };
+      if (image.complete && image.naturalWidth) display();
+      else image.onload = display;
+    };
+    link.addEventListener("focus", show);
+    link.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") show();
+    });
+  }
+</script>
+
+<style>
+  .artwork {
+    display: none;
+  }
+  @media (width >= 56.25rem) and (hover: hover) and (scripting: enabled) {
+    .examples .wrap {
+      grid-template-columns: 1fr 1.21fr;
+      gap: 8%;
+    }
+    .examples-heading {
+      position: sticky;
+      top: 2.5rem;
+    }
+    .artwork {
+      display: block;
+    }
+    .examples :global(article) {
+      grid-template-columns: 1fr;
+    }
+    .examples :global(article img) {
+      display: none;
+    }
+    .examples :global(article .prose) {
+      grid-column: 1;
+    }
+    .artwork :global(img) {
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .artwork :global(img[data-active]) {
+      opacity: 1;
+    }
+    .examples :global(a[data-active]) {
+      color: var(--color-accent);
+    }
+  }
+</style>

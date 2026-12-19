@@ -2,9 +2,8 @@
 title: Automated BIM for modular housing
 format: BIM generation service · CAD plugins
 caseStudy:
-  description: A shared generation engine and automated service that turn modular house configurations and component catalogs into native Revit models and 3D geometry for web viewing.
-  inquiryLabel: Discuss a CAD integration
-  area: CAD plugin or integration
+  title: Revit automation for modular housing
+  description: A shared design engine generates an editable Revit model and a 3D web preview from the same modular house configuration and component catalog.
 diagram:
   title: Shared generation architecture
   nodes:
@@ -57,17 +56,19 @@ diagram:
   caption: House configurations and component catalogs feed a shared generation engine. The automated service and CAD tools use the same rules, and the Revit layer creates editable building elements.
 ---
 
-The manufacturer's layout rules and component catalog drive the generation of native, editable Revit elements from the client's house configurations. We built the shared engine behind both an automated service and interactive tools for catalog preparation, testing and model inspection.
+We built a design engine for a modular housing manufacturer. It generates a 3D web preview and an editable Revit model from the same house configuration, layout rules and component catalog.
 
 ## From house configurations to BIM {#from-layouts-to-building-elements}
 
-Reusable Revit room templates hold the manufacturer's component definitions. The engine resolves building levels, room adjacency and component placement across resized, rotated and mirrored layouts.
+A room template can appear at different sizes and orientations throughout a house. Whether an edge of the room becomes an exterior wall or a shared partition depends on the rooms around it. The engine resolves those relationships across levels, including when a room has been mirrored or rotated.
 
-The Revit integration derives perimeter and interior walls separately from the layout and uses catalog definitions for their types and level constraints. It also creates native floors, ceilings, openings, stairs and facade systems with the corresponding catalog parameters.
+The Revit integration uses the manufacturer’s room templates and component catalog to assign wall types, level constraints and parameters. It creates native walls, floors, ceilings, openings, stairs and facade systems that designers can continue to edit in Revit.
 
 ## Shared generation engine {#shared-generation-engine}
 
-The C# library implements layout and geometry rules independently of the host APIs. Revit uses it for model generation and catalog preparation, and Rhino uses it to inspect configurations. Rhino.Inside.Revit lets the Grasshopper tools run the Revit generation workflow for interactive testing.
+We kept the layout and geometry rules in a C# library independent of any CAD platform. That allowed the automated service and the interactive design tools to use the same rules.
+
+The Revit plugin prepares catalogs and generates models. A Rhino plugin lets designers inspect configurations, and the Grasshopper tools run model generation through Rhino.Inside.Revit for interactive testing.
 
 ## Automated processing {#automated-processing}
 

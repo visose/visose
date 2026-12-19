@@ -3,8 +3,10 @@ title: CAD integrations for design collaboration
 format: Rhino / Revit / SketchUp plugins
 ---
 
-We built Rhino, Revit and SketchUp plugins for a shared design-review platform. Designers publish models directly from the CAD application and colleagues review them in a shared 3D viewer.
+Design teams can publish models from Rhino, Revit and SketchUp to a shared 3D viewer without leaving their CAD application. We built the plugins for all three platforms, with support for publishing selected elements from Rhino and Revit.
 
 ## Host integration {#host-integration}
 
-In Rhino, a WebView hosts the platform's React interface and a bridge connects its commands to the CAD document. The Revit and SketchUp plugins reuse that interface and handle model access and geometry transfer through their respective host APIs. Rhino and Revit users can publish a selection from the model for a focused review.
+We embedded the review platform’s React interface in Rhino using a WebView and connected it to the active CAD document.
+
+The Revit and SketchUp plugins reuse that interface. Each plugin transfers geometry through its host’s native API, so the platform team can maintain a single publishing workflow across all three applications.

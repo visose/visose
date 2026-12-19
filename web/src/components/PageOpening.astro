@@ -1,40 +1,95 @@
 ---
-import PlanarField from "./PlanarField.astro";
+import { ArrowLeft } from "@lucide/astro";
 
 interface Props {
   heading: string;
   compact?: boolean;
+  back?: { href: string; label: string };
 }
-const { heading, compact = false } = Astro.props;
-const hasIntro = Astro.slots.has("default");
+const { heading, compact = false, back } = Astro.props;
+const illustrated = Astro.slots.has("art");
+const intro = Astro.slots.has("default");
+const split = intro && !illustrated && !compact && !back;
 ---
 
-<section class="page-opening py-8 sm:py-10 lg:py-12 xl:py-14">
-  <PlanarField variant="header" />
+<section class:list={["page-opening cutaway bg-silver", { illustrated }]}>
   <div
     class:list={[
-      "wrap grid gap-5 sm:gap-7",
-      {
-        "max-w-195": compact,
-        "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:gap-16":
-          !compact && hasIntro,
-      },
+      "wrap",
+      split && "lg:grid lg:grid-cols-[1fr_1.15fr] lg:gap-x-[8%]",
+      back ? "pt-10 pb-12 sm:text-lg lg:pt-14 lg:pb-17" : "section-space",
+      { "max-w-195": compact },
     ]}
   >
-    <h1 class="min-w-0 max-w-250 text-pretty">
+    {back && (
+      <a
+        href={back.href}
+        class="-mt-5 mb-5 inline-flex min-h-11 items-center gap-2 text-caption text-muted no-underline hover:underline lg:-mt-6 lg:mb-6"
+      >
+        <ArrowLeft size={17} stroke-width={1.5} aria-hidden="true" />
+        {back.label}
+      </a>
+    )}
+    <slot name="subtitle" />
+    <h1 class="min-w-0">
       <slot name="heading">{heading}</slot>
     </h1>
-    {hasIntro && (
+    {intro && (
       <div
         class:list={[
-          "prose min-w-0 text-muted",
-          compact
-            ? "max-w-195 text-base sm:text-body"
-            : "max-w-[62ch] text-lg sm:text-xl lg:pt-1",
+          "prose mt-5 min-w-0 text-muted sm:mt-8",
+          split && "lg:mt-0",
+          compact ? "sm:text-body" : "max-w-[54ch] text-intro",
         ]}
       >
         <slot />
       </div>
     )}
   </div>
+  {illustrated && (
+    <div
+      class:list={["opening-art", back ? "inset-y-[7%]" : "inset-y-0"]}
+      aria-hidden="true"
+    >
+      <slot name="art" />
+    </div>
+  )}
 </section>
+<style>
+  .opening-art::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: 200%;
+    aspect-ratio: 4 / 3;
+    background: radial-gradient(closest-side, #d9e7ee, transparent);
+  }
+  @media (width < 48rem) {
+    .illustrated {
+      padding-bottom: 2.5rem;
+    }
+    .opening-art {
+      position: relative;
+      width: min(84%, 30rem);
+      margin: -1rem auto 0;
+    }
+  }
+  @media (width >= 48rem) {
+    .illustrated .wrap {
+      position: relative;
+      z-index: 1;
+      padding-right: min(47%, 42rem);
+    }
+    .opening-art {
+      position: absolute;
+      right: max(4.6%, calc(50% - 42rem));
+      width: min(43.4%, 40.5rem);
+    }
+    .opening-art :global(img) {
+      height: 100%;
+    }
+  }
+</style>
